@@ -18,17 +18,6 @@ let
   stevia = pkgs.stevia.overrideAttrs (old: {
     version = "quad-mobile-${inputs.stevia-mobile.shortRev}";
     src = inputs.stevia-mobile;
-    # Needed by newer Stevia than nixpkgs has
-    buildInputs = old.buildInputs ++ [
-      pkgs.gsettings-desktop-schemas
-      pkgs.gst_all_1.gstreamer
-      pkgs.gst_all_1.gst-plugins-base
-      pkgs.libsoup_3
-    ];
-    mesonFlags = old.mesonFlags ++ [
-      "-Duim=disabled"
-      "-Dgovarnam=disabled"
-    ];
   });
 
   hypridleConfig = pkgs.writeText "hypridle.conf" ''
