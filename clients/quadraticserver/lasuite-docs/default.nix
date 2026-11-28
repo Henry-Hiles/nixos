@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  utils,
   ...
 }:
 let
@@ -89,6 +90,16 @@ in
     lasuite-docs-celery.serviceConfig = {
       EnvironmentFile = lib.mkForce backendEnvironmentFiles;
       Restart = "always";
+      # celery.extraArgs go before the worker subcommand, but --concurrency is a worker option.
+      # It otherwise forks one ~225M worker per CPU, which is far more than this instance needs
+      ExecStart = lib.mkForce (
+        utils.escapeSystemdExecArgs [
+          (lib.getExe' cfg.backendPackage "celery")
+          "--app=impress.celery_app"
+          "worker"
+          "--concurrency=1"
+        ]
+      );
     };
 
     lasuite-docs-yhub-server.serviceConfig = {
@@ -212,6 +223,10 @@ in
         NEXT_PUBLIC_PUBLISH_AS_MIT = "false";
       };
       bind = "unix:${socket}";
+      gunicorn.extraArgs = [
+        "--name=impress"
+        "--workers=2"
+      ];
       s3Url = "http://${s3Host}/${bucket}";
       inherit domain;
 
