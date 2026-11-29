@@ -1,11 +1,38 @@
 { pkgs, ... }:
 {
+  # programs.calls without its callaudiod D-Bus service: Calls uses libcall-ui's
+  # WirePlumber audio handler instead
   programs = {
     feedbackd.enable = true;
-    calls.enable = true;
+    dconf.enable = true;
   };
 
   environment.systemPackages = with pkgs; [
+    # Mute/speaker through WirePlumber instead of the deprecated callaudiod,
+    # which also switches the card's profile alongside WirePlumber's
+    # ModemManager plugin. Drop once
+    # https://gitlab.gnome.org/World/Phosh/libcall-ui/-/merge_requests/104
+    # is merged and Calls uses it
+    (calls.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        rm -r subprojects/libcall-ui
+        cp -r --no-preserve=mode ${
+          fetchFromGitLab {
+            domain = "gitlab.gnome.org";
+            owner = "bharadwaj-raju";
+            repo = "libcall-ui";
+            rev = "91ce0d607820db14fd5673f11c609f444ada0998"; # wp-backend
+            hash = "sha256-sU8+CDRoiuprjlK9/cqZRS7j/lBfjZQWxOtfl4M0xxo=";
+          }
+        } subprojects/libcall-ui
+
+        substituteInPlace src/calls-application.c \
+          --replace-fail '#include <call-ui.h>' $'#include <call-ui.h>\n#include <cui-audio-handler-wireplumber.h>' \
+          --replace-fail 'cui_init (TRUE);' 'cui_init (FALSE); cui_set_default_audio_handler (CUI_AUDIO_HANDLER (cui_audio_handler_wireplumber_new ()));'
+      '';
+      buildInputs = old.buildInputs ++ [ wireplumber ];
+      mesonFlags = old.mesonFlags ++ [ "-Dlibcall-ui:wireplumber=enabled" ];
+    }))
     chatty
   ];
 
@@ -29,33 +56,6 @@
         "node.always-process" = true;
       };
     }
-  ];
-
-  nixpkgs.overlays = [
-    (final: prev: {
-      # 0.1.99 leaves call routing to WirePlumber's ModemManager plugin and only
-      # handles mute/speaker, otherwise both switch the card's profile at once.
-      # Should be removed once https://gitlab.gnome.org/World/Phosh/libcall-ui/-/merge_requests/104
-      # is merged and gnome-calls starts to use it.
-      callaudiod = prev.callaudiod.overrideAttrs (old: {
-        version = "0.1.99";
-        src = final.fetchFromGitLab {
-          owner = "mobian1";
-          repo = "callaudiod";
-          tag = "0.1.99";
-          hash = "sha256-uHE9rctUcFBA3+lpd56wkEjs25Ob0FBZGQ3wyczdFcI=";
-        };
-        buildInputs = old.buildInputs ++ [ final.appstream ];
-        # pipewire-pulse calls itself "PulseAudio (on PipeWire x.y.z)"
-        postPatch = ''
-          substituteInPlace src/cad-pulse.c --replace-fail '"Pipewire"' '"PipeWire"'
-        '';
-        # It dlopens libwireplumber to check the version
-        postFixup = ''
-          patchelf --add-rpath ${final.lib.getLib final.wireplumber}/lib $out/bin/callaudiod
-        '';
-      });
-    })
   ];
 
   # Classic Bluetooth only: dual-mode headsets (e.g. Logitech G522) otherwise
