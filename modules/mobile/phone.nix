@@ -43,6 +43,15 @@
 
   networking.modemmanager.enable = true;
 
+  # Wake from suspend for calls and texts
+  systemd.services.ModemManager.serviceConfig.ExecStart = [
+    ""
+    "${config.networking.modemmanager.package}/sbin/ModemManager --test-quick-suspend-resume"
+  ];
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="rpmsg", KERNEL=="4080000.remoteproc:glink-edge.IPCRTR.*", ATTR{power/wakeup}="enabled"
+  '';
+
   # Modem audio goes modem -> DSP -> codec, but the codec's SLIMbus link only
   # powers up while its PCM is running, so keep the call nodes running even
   # with no stream linked. Should be fixed by the q6voice rework that Nura
