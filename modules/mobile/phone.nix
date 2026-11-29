@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   # programs.calls without its callaudiod D-Bus service: Calls uses libcall-ui's
   # WirePlumber audio handler instead
@@ -57,6 +57,65 @@
       };
     }
   ];
+
+  # Call audio goes straight from the codec to the DSP, so PipeWire's mute does
+  # nothing, and the mic's only hardware "mute" (ADC4 at 0) just drops the
+  # analog gain. Mirror the Voice Call mic's mute onto DEC7 at -84 dB instead.
+  systemd.user.services.call-mic-mute = {
+    description = "Mute the call mic in hardware when its PipeWire source is muted";
+    wantedBy = [ "pipewire.service" ];
+    after = [
+      "pipewire.service"
+      "wireplumber.service"
+    ];
+    partOf = [ "pipewire.service" ];
+    path = [
+      config.services.pipewire.package
+      pkgs.jq
+      pkgs.alsa-utils
+    ];
+    script = ''
+      # holds DEC7's level from before muting, so a restart can still restore it
+      saved="$XDG_RUNTIME_DIR/call-mic-mute"
+      voice=
+
+      set_muted() {
+        if [ "$1" = true ] && [ ! -e "$saved" ]; then
+          amixer -c0 cget name='DEC7 Volume' | sed -n 's/^  : values=//p' > "$saved"
+          amixer -c0 -q cset name='DEC7 Volume' 0
+        elif [ "$1" = false ] && [ -e "$saved" ]; then
+          amixer -c0 -q cset name='DEC7 Volume' "$(cat "$saved")"
+          rm "$saved"
+        fi
+      }
+
+      set_muted false
+
+      pw-dump -m \
+        | jq --unbuffered -r '.[]
+            | select(.info == null or .type == "PipeWire:Interface:Node")
+            | [.id, (.info.props."node.name" // "-"), (.info.params.Props[0].mute | tostring)]
+            | @tsv' \
+        | while IFS=$'\t' read -r id name mute; do
+            case "$name" in
+              alsa_input.platform-sound.Voice_Call__*)
+                voice=$id
+                if [ "$mute" != null ]; then set_muted "$mute"; fi
+                ;;
+              -)
+                if [ "$id" = "$voice" ]; then
+                  voice=
+                  set_muted false
+                fi
+                ;;
+            esac
+          done
+    '';
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+    };
+  };
 
   # Classic Bluetooth only: dual-mode headsets (e.g. Logitech G522) otherwise
   # pair over LE, which carries no audio profiles, so no sink appears
