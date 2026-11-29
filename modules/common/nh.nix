@@ -7,6 +7,7 @@
 let
   aliases = {
     upgrade = "nh os switch --update";
+    build = "nh os build";
     rebuild = "nh os switch";
     boot = "nh os boot";
     temp = "nh os test";
