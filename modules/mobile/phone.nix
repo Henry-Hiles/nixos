@@ -43,77 +43,83 @@
 
   networking.modemmanager.enable = true;
 
-  # Wake from suspend for calls and texts
-  systemd.services.ModemManager.serviceConfig.ExecStart = [
-    ""
-    "${config.networking.modemmanager.package}/sbin/ModemManager --test-quick-suspend-resume"
-  ];
-  services.udev.extraRules = ''
-    ACTION=="add", SUBSYSTEM=="rpmsg", KERNEL=="4080000.remoteproc:glink-edge.IPCRTR.*", ATTR{power/wakeup}="enabled"
-  '';
+  systemd = {
+    # Wake from suspend for calls and texts
+    services.ModemManager.serviceConfig.ExecStart = [
+      ""
+      "${config.networking.modemmanager.package}/sbin/ModemManager --test-quick-suspend-resume"
+    ];
 
-  # Modem audio goes modem -> DSP -> codec, but the codec's SLIMbus link only
-  # powers up while its PCM is running, so keep the call nodes running even
-  # with no stream linked. Should be fixed by the q6voice rework that Nura
-  # has hired Linaro to do.
-  services.pipewire.wireplumber.extraConfig."52-voice-call-keepalive"."monitor.alsa.rules" = [
-    {
-      matches = [ { "node.name" = "~alsa_(input|output)\\.platform-sound\\.Voice_Call__.*"; } ];
-      actions.update-props = {
-        "session.suspend-timeout-seconds" = 0;
-        "node.pause-on-idle" = false;
-        "node.always-process" = true;
+    # Call audio goes straight from the codec to the DSP, so PipeWire's mute does
+    # nothing, and the mic's only hardware "mute" (ADC4 at 0) just drops the
+    # analog gain. Mirror the Voice Call mic's mute onto DEC7 at -84 dB instead.
+    user.services.call-mic-mute = {
+      description = "Mute the call mic in hardware when its PipeWire source is muted";
+      wantedBy = [ "pipewire.service" ];
+      after = [
+        "pipewire.service"
+        "wireplumber.service"
+      ];
+      partOf = [ "pipewire.service" ];
+      path = [
+        config.services.pipewire.package
+        pkgs.jq
+        pkgs.alsa-utils
+      ];
+      script = ''
+        # holds DEC7's level from before muting, so a restart can still restore it
+        saved="$XDG_RUNTIME_DIR/call-mic-mute"
+
+        set_muted() {
+          if [ "$1" = true ] && [ ! -e "$saved" ]; then
+            amixer -c0 cget name='DEC7 Volume' | sed -n 's/^  : values=//p' > "$saved"
+            amixer -c0 -q cset name='DEC7 Volume' 0
+          elif [ "$1" = false ] && [ -e "$saved" ]; then
+            amixer -c0 -q cset name='DEC7 Volume' "$(cat "$saved")"
+            rm "$saved"
+          fi
+        }
+
+        set_muted false
+
+        # The call mic's mute lives in the card's input route; the node's own
+        # Props don't follow it
+        pw-dump -m \
+          | jq --unbuffered -r '.[]
+              | select(.info.props."device.name"? == "alsa_card.platform-sound")
+              | .info.params
+              | select(.Profile != null and .Route != null)
+              | (.Profile[0].name | startswith("Voice Call"))
+                and any(.Route[]; .direction == "Input" and .props.mute)' \
+          | while read -r muted; do set_muted "$muted"; done
+      '';
+      serviceConfig = {
+        Restart = "always";
+        RestartSec = 2;
       };
-    }
-  ];
-
-  # Call audio goes straight from the codec to the DSP, so PipeWire's mute does
-  # nothing, and the mic's only hardware "mute" (ADC4 at 0) just drops the
-  # analog gain. Mirror the Voice Call mic's mute onto DEC7 at -84 dB instead.
-  systemd.user.services.call-mic-mute = {
-    description = "Mute the call mic in hardware when its PipeWire source is muted";
-    wantedBy = [ "pipewire.service" ];
-    after = [
-      "pipewire.service"
-      "wireplumber.service"
-    ];
-    partOf = [ "pipewire.service" ];
-    path = [
-      config.services.pipewire.package
-      pkgs.jq
-      pkgs.alsa-utils
-    ];
-    script = ''
-      # holds DEC7's level from before muting, so a restart can still restore it
-      saved="$XDG_RUNTIME_DIR/call-mic-mute"
-
-      set_muted() {
-        if [ "$1" = true ] && [ ! -e "$saved" ]; then
-          amixer -c0 cget name='DEC7 Volume' | sed -n 's/^  : values=//p' > "$saved"
-          amixer -c0 -q cset name='DEC7 Volume' 0
-        elif [ "$1" = false ] && [ -e "$saved" ]; then
-          amixer -c0 -q cset name='DEC7 Volume' "$(cat "$saved")"
-          rm "$saved"
-        fi
-      }
-
-      set_muted false
-
-      # The call mic's mute lives in the card's input route; the node's own
-      # Props don't follow it
-      pw-dump -m \
-        | jq --unbuffered -r '.[]
-            | select(.info.props."device.name"? == "alsa_card.platform-sound")
-            | .info.params
-            | select(.Profile != null and .Route != null)
-            | (.Profile[0].name | startswith("Voice Call"))
-              and any(.Route[]; .direction == "Input" and .props.mute)' \
-        | while read -r muted; do set_muted "$muted"; done
-    '';
-    serviceConfig = {
-      Restart = "always";
-      RestartSec = 2;
     };
+  };
+
+  services = {
+    # Let the modem's QRTR channel wake the system, for calls and texts
+    udev.extraRules = ''
+      ACTION=="add", SUBSYSTEM=="rpmsg", KERNEL=="4080000.remoteproc:glink-edge.IPCRTR.*", ATTR{power/wakeup}="enabled"
+    '';
+
+    # Modem audio goes modem -> DSP -> codec, but the codec's SLIMbus link only
+    # powers up while its PCM is running, so keep the call nodes running even
+    # with no stream linked. Should be fixed by the q6voice rework that Nura
+    # has hired Linaro to do.
+    pipewire.wireplumber.extraConfig."52-voice-call-keepalive"."monitor.alsa.rules" = [
+      {
+        matches = [ { "node.name" = "~alsa_(input|output)\\.platform-sound\\.Voice_Call__.*"; } ];
+        actions.update-props = {
+          "session.suspend-timeout-seconds" = 0;
+          "node.pause-on-idle" = false;
+          "node.always-process" = true;
+        };
+      }
+    ];
   };
 
   # Classic Bluetooth only: dual-mode headsets (e.g. Logitech G522) otherwise
