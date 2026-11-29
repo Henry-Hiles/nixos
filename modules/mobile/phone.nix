@@ -86,7 +86,6 @@
     script = ''
       # holds DEC7's level from before muting, so a restart can still restore it
       saved="$XDG_RUNTIME_DIR/call-mic-mute"
-      voice=
 
       set_muted() {
         if [ "$1" = true ] && [ ! -e "$saved" ]; then
@@ -100,25 +99,16 @@
 
       set_muted false
 
+      # The call mic's mute lives in the card's input route; the node's own
+      # Props don't follow it
       pw-dump -m \
         | jq --unbuffered -r '.[]
-            | select(.info == null or .type == "PipeWire:Interface:Node")
-            | [.id, (.info.props."node.name" // "-"), (.info.params.Props[0].mute | tostring)]
-            | @tsv' \
-        | while IFS=$'\t' read -r id name mute; do
-            case "$name" in
-              alsa_input.platform-sound.Voice_Call__*)
-                voice=$id
-                if [ "$mute" != null ]; then set_muted "$mute"; fi
-                ;;
-              -)
-                if [ "$id" = "$voice" ]; then
-                  voice=
-                  set_muted false
-                fi
-                ;;
-            esac
-          done
+            | select(.info.props."device.name"? == "alsa_card.platform-sound")
+            | .info.params
+            | select(.Profile != null and .Route != null)
+            | (.Profile[0].name | startswith("Voice Call"))
+              and any(.Route[]; .direction == "Input" and .props.mute)' \
+        | while read -r muted; do set_muted "$muted"; done
     '';
     serviceConfig = {
       Restart = "always";
