@@ -42,6 +42,8 @@
             ignore_messages_from_server_names = [ ];
 
             trusted_servers = [
+              "continuwuity.org"
+              "continuwuity.rocks"
               "starstruck.systems"
               "maunium.net"
               "unredacted.org"
