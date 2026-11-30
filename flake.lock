@@ -1037,11 +1037,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796006607,
-        "narHash": "sha256-b8nHHLQze0ztz7i3w7eq+27ISsRUPrxFJc/fvWOEyNg=",
+        "lastModified": 1796010263,
+        "narHash": "sha256-ZWxuv1rPO/vWWg3PhIVV1vurGqfQdbwarNOOvuqbtoM=",
         "ref": "sdm845-mainline/7.4-rc2",
-        "rev": "753ab2a6a5c43d3042b66aea59160d6186a6b11e",
-        "revCount": 55,
+        "rev": "aa45797e472e67e603cc0c9979fd01df6a609c25",
+        "revCount": 56,
         "type": "git",
         "url": "https://codeberg.org/nixphone/nixphone"
       },
