@@ -1,0 +1,96 @@
+From bab1ec6436306285408b5081465507f214d9c933 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Mon, 30 Nov 2026 15:51:15 -0500
+Subject: [PATCH] interconnect: qcom: sdm845: Keep MM1 voted in the sleep set
+
+The MM1 keepalive only applies to the AMC and WAKE buckets, so once
+the last MMNOC client (MDSS, when the display turns off) drops its
+votes, MM1 goes to zero in the APPS sleep set.
+
+On SDM845 with IPA initialised, the next APPS power collapse after
+that never comes back: the last CPU powers off the cluster domain with
+a valid RSC wake timer programmed, and the AOP log shows the PDC wake
+interrupt arriving, but APPS never wakes and the secure watchdog
+eventually resets the device. Before that collapse the AOP log shows
+an extra CNOC/QUP/MMNOC handshake for APPS that is absent from normal
+power collapses while MM1 is still voted.
+
+Keeping MM1 above zero in the sleep set, as an icc debugfs client
+voting only on qxm_camnoc_hf0_uncomp -> qns_camnoc_uncomp does, avoids
+the hang. Add a keepalive_sleep flag that extends the keepalive to the
+sleep bucket and set it for MM1 on SDM845.
+
+Tested on OnePlus 6T (fajita).
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/interconnect/qcom/bcm-voter.c | 11 +++++++++++
+ drivers/interconnect/qcom/icc-rpmh.h  |  3 +++
+ drivers/interconnect/qcom/sdm845.c    |  1 +
+ 3 files changed, 15 insertions(+)
+
+diff --git a/drivers/interconnect/qcom/bcm-voter.c b/drivers/interconnect/qcom/bcm-voter.c
+index c835195..27e2ca9 100644
+--- a/drivers/interconnect/qcom/bcm-voter.c
++++ b/drivers/interconnect/qcom/bcm-voter.c
+@@ -75,6 +75,11 @@ static void bcm_aggregate_mask(struct qcom_icc_bcm *bcm)
+ 		bcm->vote_y[QCOM_ICC_BUCKET_AMC] = bcm->enable_mask;
+ 		bcm->vote_y[QCOM_ICC_BUCKET_WAKE] = bcm->enable_mask;
+ 	}
++
++	if (bcm->keepalive_sleep) {
++		bcm->vote_x[QCOM_ICC_BUCKET_SLEEP] = bcm->enable_mask;
++		bcm->vote_y[QCOM_ICC_BUCKET_SLEEP] = bcm->enable_mask;
++	}
+ }
+ 
+ static void bcm_aggregate(struct qcom_icc_bcm *bcm)
+@@ -111,6 +116,12 @@ static void bcm_aggregate(struct qcom_icc_bcm *bcm)
+ 		bcm->vote_y[QCOM_ICC_BUCKET_AMC] = 1;
+ 		bcm->vote_y[QCOM_ICC_BUCKET_WAKE] = 1;
+ 	}
++
++	if (bcm->keepalive_sleep && bcm->vote_x[QCOM_ICC_BUCKET_SLEEP] == 0 &&
++	    bcm->vote_y[QCOM_ICC_BUCKET_SLEEP] == 0) {
++		bcm->vote_x[QCOM_ICC_BUCKET_SLEEP] = 1;
++		bcm->vote_y[QCOM_ICC_BUCKET_SLEEP] = 1;
++	}
+ }
+ 
+ static inline void tcs_cmd_gen(struct tcs_cmd *cmd, u64 vote_x, u64 vote_y,
+diff --git a/drivers/interconnect/qcom/icc-rpmh.h b/drivers/interconnect/qcom/icc-rpmh.h
+index 09d8791..a339bd6 100644
+--- a/drivers/interconnect/qcom/icc-rpmh.h
++++ b/drivers/interconnect/qcom/icc-rpmh.h
+@@ -118,6 +118,8 @@ struct qcom_icc_node {
+  * @enable_mask: optional mask to send as vote instead of vote_x/vote_y
+  * @dirty: flag used to indicate whether the bcm needs to be committed
+  * @keepalive: flag used to indicate whether a keepalive is required
++ * @keepalive_sleep: flag used to indicate whether the keepalive also applies
++ *		     to the sleep set
+  * @aux_data: auxiliary data used when calculating threshold values and
+  * communicating with RPMh
+  * @list: used to link to other bcms when compiling lists for commit
+@@ -135,6 +137,7 @@ struct qcom_icc_bcm {
+ 	u32 enable_mask;
+ 	bool dirty;
+ 	bool keepalive;
++	bool keepalive_sleep;
+ 	struct bcm_db aux_data;
+ 	struct list_head list;
+ 	struct list_head ws_list;
+diff --git a/drivers/interconnect/qcom/sdm845.c b/drivers/interconnect/qcom/sdm845.c
+index 1c434fd..d9e98cf 100644
+--- a/drivers/interconnect/qcom/sdm845.c
++++ b/drivers/interconnect/qcom/sdm845.c
+@@ -1281,6 +1281,7 @@ static struct qcom_icc_bcm bcm_sh1 = {
+ static struct qcom_icc_bcm bcm_mm1 = {
+ 	.name = "MM1",
+ 	.keepalive = true,
++	.keepalive_sleep = true,
+ 	.num_nodes = 7,
+ 	.nodes = { &qxm_camnoc_hf0_uncomp,
+ 		   &qxm_camnoc_hf1_uncomp,
+-- 
+2.56.1
+
