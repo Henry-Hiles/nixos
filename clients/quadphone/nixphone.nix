@@ -40,13 +40,6 @@
       patch = ./0001-interconnect-qcom-sdm845-Keep-MM1-voted-in-the-sleep.patch;
     }
     {
-      # DEBUG: USB PD against a PC port that doesn't speak PD keeps hard
-      # resetting the port, dropping the USB link mid-enumeration. PD is off
-      # by default; tcpm.pd_disable=0 (or echo N + rebind typec) turns it on
-      name = "tcpm-pd-disable-param";
-      patch = ./0005-usb-typec-tcpm-Add-pd_disable-module-parameter.patch;
-    }
-    {
       # PM8998 GPIO3 isn't writable from HLOS, so the unused SW_CTRL pinctrl
       # fails with -EPERM on every boot
       name = "sdm845-oneplus-wcn3990-drop-sw-ctrl-pinctrl";
