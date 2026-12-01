@@ -1,25 +1,25 @@
-From dd2374cd64c5aaa5bdce57e82940bb4ead92ffb3 Mon Sep 17 00:00:00 2001
+From a201ed76b5b74fab44ad27311bd3c441e5476d7e Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Mon, 30 Nov 2026 21:33:57 -0500
-Subject: [PATCH 2/2] net: qrtr: smd: Don't wake for control packets
+Subject: [PATCH] net: qrtr: smd: Only wake for data to userspace
 
 With wakeup enabled on the IPCRTR channel, for example so incoming
 calls and SMS can wake the system, glink reports every message on it
-as a wakeup event, including name service traffic. On SDM845 the WLAN
-services on the modem re-register while the system suspends, so most
-suspend attempts abort with "early wake event detected".
+as a wakeup event. On SDM845 this aborts most suspends: ath10k turns
+the WLAN firmware off over QMI while suspending, and the replies and
+the WLAN services re-registering on the modem all count as wakeups.
 
 Let the rpmsg client report wakeups itself, and have qrtr_smd report
-one only for data packets.
+one only for data packets delivered to userspace sockets.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- drivers/rpmsg/qcom_glink_native.c | 3 ++-
- include/linux/rpmsg.h             | 3 +++
- net/qrtr/af_qrtr.c                | 8 ++++++++
- net/qrtr/qrtr.h                   | 2 ++
- net/qrtr/smd.c                    | 9 +++++++++
- 5 files changed, 24 insertions(+), 1 deletion(-)
+ drivers/rpmsg/qcom_glink_native.c |  3 ++-
+ include/linux/rpmsg.h             |  3 +++
+ net/qrtr/af_qrtr.c                | 10 ++++++++++
+ net/qrtr/qrtr.h                   |  2 ++
+ net/qrtr/smd.c                    |  9 +++++++++
+ 5 files changed, 26 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
 index b99d96a..5623d13 100644
@@ -57,10 +57,10 @@ index 0171c49..024bd9f 100644
  	const struct rpmsg_endpoint_ops *ops;
  };
 diff --git a/net/qrtr/af_qrtr.c b/net/qrtr/af_qrtr.c
-index 45cb8e8..61111ee 100644
+index 45cb8e8..d7d64bb 100644
 --- a/net/qrtr/af_qrtr.c
 +++ b/net/qrtr/af_qrtr.c
-@@ -551,15 +551,23 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
+@@ -551,15 +551,25 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
  	if (cb->type == QRTR_TYPE_RESUME_TX) {
  		qrtr_tx_resume(node, skb);
  	} else {
@@ -70,8 +70,10 @@ index 45cb8e8..61111ee 100644
  		if (!ipc)
  			goto err;
  
-+		/* Control traffic, like service announcements, isn't worth waking for */
-+		wakeup = cb->type == QRTR_TYPE_DATA;
++		/* Only wake for data to userspace, not for control traffic or
++		 * replies to in-kernel clients, which are awake already
++		 */
++		wakeup = cb->type == QRTR_TYPE_DATA && !ipc->sk.sk_kern_sock;
 +
  		if (sock_queue_rcv_skb(&ipc->sk, skb)) {
  			qrtr_port_put(ipc);

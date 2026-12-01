@@ -60,10 +60,10 @@
       patch = ./0006-rpmsg-glink-Only-report-rx-wakeups-for-delivered-mes.patch;
     }
     {
-      # Only data packets (calls, texts) wake the system from the modem's
-      # QRTR channel, not WLAN service churn while suspending
-      name = "qrtr-smd-no-wake-for-control-packets";
-      patch = ./0003-net-qrtr-smd-Don-t-wake-for-control-packets.patch;
+      # Only data for userspace (calls, texts) wakes the system from the
+      # modem's QRTR channel, not ath10k's own QMI traffic while suspending
+      name = "qrtr-smd-only-wake-for-userspace-data";
+      patch = ./0003-net-qrtr-smd-Only-wake-for-data-to-userspace.patch;
     }
     {
       # Removing the WiFi key on every disconnect times out after 3s, as
