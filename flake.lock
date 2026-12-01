@@ -320,11 +320,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795168368,
-        "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
+        "lastModified": 1796026689,
+        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
         "type": "github"
       },
       "original": {
@@ -798,11 +798,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795036025,
-        "narHash": "sha256-XQGjA5CQrv88VYgYAsAU7Mm9DgkdXkIES5z+nx3L4Gc=",
+        "lastModified": 1796100066,
+        "narHash": "sha256-0q36QxJqc4Ygp+EPnGbGGMzr7vz2MCo6ulldGE2RSxQ=",
         "ref": "refs/heads/main",
-        "rev": "82e600e97f56b16634e60f819477dea3f114030d",
-        "revCount": 395,
+        "rev": "d0d45141a82df50d6971c79a643d433f71bd71f0",
+        "revCount": 402,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -859,11 +859,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795827905,
-        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "lastModified": 1796066311,
+        "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
         "type": "github"
       },
       "original": {
@@ -916,11 +916,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795979780,
-        "narHash": "sha256-sl7VU1EFywQZ+cnqzVYuDAaJs8COpZ1s6p1PvySC2Nc=",
+        "lastModified": 1796141402,
+        "narHash": "sha256-3gjG4mTZBE4LS7RiayK6Urjmp4Ar/Mir0yQdGGaSjNI=",
         "ref": "refs/heads/main",
-        "rev": "d5f04122eb9fdffde2ebc956d9854a36aadefc7e",
-        "revCount": 1330,
+        "rev": "5b73e998df4373dd5b4b879d0d19b4fe42aa4fe5",
+        "revCount": 1333,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -1383,11 +1383,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795985713,
-        "narHash": "sha256-+tEscmqYGTLDNH47rv/XicSGx4AKcc1mCBb2bThcmXk=",
+        "lastModified": 1796142165,
+        "narHash": "sha256-Kke2hxXdEMYQTMm/5d2U+9MpbCm+djK5aer65pI8Ywo=",
         "ref": "refs/heads/main",
-        "rev": "02b2be1f14eeb17d98eeecc98140fc0386f9be24",
-        "revCount": 8962,
+        "rev": "2315a8b8d55abebc7bc97cbc145e50e50a5ce0f0",
+        "revCount": 9044,
         "type": "git",
         "url": "https://git.sable.moe/SableClient/sable-next"
       },
@@ -1399,11 +1399,11 @@
     "stevia-mobile": {
       "flake": false,
       "locked": {
-        "lastModified": 1795627936,
-        "narHash": "sha256-S9qVsxulLVwiW8wr8xdvVghBeEKF2MC62hGQGiQAA34=",
+        "lastModified": 1796142519,
+        "narHash": "sha256-vS3YWodKJ9tbVfC4Xxxw6X9P3lE62dJAg08qBSZlWUQ=",
         "ref": "quad/mobile",
-        "rev": "ef13506338c446bfc3373989701773b8a672728f",
-        "revCount": 1352,
+        "rev": "326d4744494ff1e89e2669c93140d43432703cad",
+        "revCount": 1364,
         "type": "git",
         "url": "https://gitlab.gnome.org/Henry-Hiles/stevia"
       },
