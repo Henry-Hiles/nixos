@@ -43,13 +43,18 @@
 
   networking.modemmanager = {
     enable = true;
-    # Drop once nixpkgs has a release with it
+    # Drop once nixpkgs has a release with them
     package = pkgs.modemmanager.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
         (pkgs.fetchpatch {
           name = "mm-fix-cleanup-of-multiplexed-bearers.patch";
           url = "https://github.com/linux-mobile-broadband/ModemManager/commit/0edcb916ad2b7267caf73bbd9a31e46da0727a00.patch";
           hash = "sha256-77CkwOWXsiB+1VVID6c0/CSel9IA9UDHarJzhfMygJI=";
+        })
+        (pkgs.fetchpatch {
+          name = "mm-netlink-fix-use-after-free.patch";
+          url = "https://github.com/linux-mobile-broadband/ModemManager/commit/9317cbc4702c7d6283e42a498cd9812e19eeccf3.patch";
+          hash = "sha256-xAFZX9LjkKpqDnIxssMkUSKzA02rlufwzNIgHrkt2Aw=";
         })
       ];
     });
