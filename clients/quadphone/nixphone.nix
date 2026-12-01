@@ -53,6 +53,13 @@
       patch = ./0002-arm64-dts-qcom-sdm845-oneplus-Drop-the-WCN3990-SW_CTRL.patch;
     }
     {
+      # The tree has v1 of the glink rx wakeup patch, which dereferences a NULL
+      # ept.rpdev if data arrives while qrtr_smd is still opening the channel,
+      # crashing at boot. Drop once the tree has v2
+      name = "rpmsg-glink-wakeup-v2";
+      patch = ./0006-rpmsg-glink-Only-report-rx-wakeups-for-delivered-mes.patch;
+    }
+    {
       # Only data packets (calls, texts) wake the system from the modem's
       # QRTR channel, not WLAN service churn while suspending
       name = "qrtr-smd-no-wake-for-control-packets";

@@ -1,7 +1,7 @@
-From fd31f8e3ed0cc1668c079c98dcb87a206b92ef69 Mon Sep 17 00:00:00 2001
+From dd2374cd64c5aaa5bdce57e82940bb4ead92ffb3 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Mon, 30 Nov 2026 21:33:57 -0500
-Subject: [PATCH] net: qrtr: smd: Don't wake for control packets
+Subject: [PATCH 2/2] net: qrtr: smd: Don't wake for control packets
 
 With wakeup enabled on the IPCRTR channel, for example so incoming
 calls and SMS can wake the system, glink reports every message on it
@@ -14,29 +14,27 @@ one only for data packets.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- drivers/rpmsg/qcom_glink_native.c | 5 +++--
+ drivers/rpmsg/qcom_glink_native.c | 3 ++-
  include/linux/rpmsg.h             | 3 +++
  net/qrtr/af_qrtr.c                | 8 ++++++++
  net/qrtr/qrtr.h                   | 2 ++
  net/qrtr/smd.c                    | 9 +++++++++
- 5 files changed, 25 insertions(+), 2 deletions(-)
+ 5 files changed, 24 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
-index 302ae03..35d4b1c 100644
+index b99d96a..5623d13 100644
 --- a/drivers/rpmsg/qcom_glink_native.c
 +++ b/drivers/rpmsg/qcom_glink_native.c
-@@ -1006,8 +1006,9 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+@@ -998,7 +998,8 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+ 					intent->offset,
+ 					channel->ept.priv,
+ 					RPMSG_ADDR_ANY);
+-			pm_wakeup_hard_event(&channel->ept.rpdev->dev);
++			if (!channel->ept.rx_wakeup_by_client)
++				pm_wakeup_hard_event(&channel->ept.rpdev->dev);
+ 		}
+ 		spin_unlock(&channel->recv_lock);
  
- 		qcom_glink_rx_done(glink, channel, intent);
- 
--		pm_wakeup_ws_event(channel->ept.rpdev->dev.power.wakeup, 0,
--				   true);
-+		if (!channel->ept.rx_wakeup_by_client)
-+			pm_wakeup_ws_event(channel->ept.rpdev->dev.power.wakeup, 0,
-+					   true);
- 	}
- 
- advance_rx:
 diff --git a/include/linux/rpmsg.h b/include/linux/rpmsg.h
 index 0171c49..024bd9f 100644
 --- a/include/linux/rpmsg.h
@@ -100,7 +98,7 @@ index de2de69..e9c62c9 100644
  	struct qrtr_node *node;
  };
 diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
-index 8b30b82..10fd6eb 100644
+index 8b30b82..b74e19c 100644
 --- a/net/qrtr/smd.c
 +++ b/net/qrtr/smd.c
 @@ -56,6 +56,13 @@ out:
@@ -111,7 +109,7 @@ index 8b30b82..10fd6eb 100644
 +{
 +	struct qrtr_smd_dev *qdev = container_of(ep, struct qrtr_smd_dev, ep);
 +
-+	pm_wakeup_ws_event(qdev->dev->power.wakeup, 0, true);
++	pm_wakeup_hard_event(qdev->dev);
 +}
 +
  static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)

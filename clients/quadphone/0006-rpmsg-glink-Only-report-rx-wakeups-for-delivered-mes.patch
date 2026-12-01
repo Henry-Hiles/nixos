@@ -1,0 +1,43 @@
+From 8712e3ae5a8801e5c11bdcba5dd6c146a7367fa8 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Tue, 1 Dec 2026 00:21:58 -0500
+Subject: [PATCH 1/2] rpmsg: glink: Only report rx wakeups for delivered
+ messages
+
+Update the rx wakeup to v2 of "rpmsg: glink: Support waking up on
+channel rx", which reports it inside the ept.cb check. The v1 version
+dereferences ept.rpdev for every message, which is still NULL when
+data arrives while qcom_glink_create_ept() is opening the channel,
+crashing at boot when qrtr_smd probes.
+
+Link: https://lore.kernel.org/phone-devel/?q=rpmsg%3A+glink%3A+Support+waking+up+on+channel+rx
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/rpmsg/qcom_glink_native.c | 4 +---
+ 1 file changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
+index 302ae03..b99d96a 100644
+--- a/drivers/rpmsg/qcom_glink_native.c
++++ b/drivers/rpmsg/qcom_glink_native.c
+@@ -998,6 +998,7 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+ 					intent->offset,
+ 					channel->ept.priv,
+ 					RPMSG_ADDR_ANY);
++			pm_wakeup_hard_event(&channel->ept.rpdev->dev);
+ 		}
+ 		spin_unlock(&channel->recv_lock);
+ 
+@@ -1005,9 +1006,6 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+ 		channel->buf = NULL;
+ 
+ 		qcom_glink_rx_done(glink, channel, intent);
+-
+-		pm_wakeup_ws_event(channel->ept.rpdev->dev.power.wakeup, 0,
+-				   true);
+ 	}
+ 
+ advance_rx:
+-- 
+2.56.1
+
