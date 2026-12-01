@@ -1,0 +1,139 @@
+From 63b28ee5c0dafc0018e56b3dff16f6fa912b39c0 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Mon, 30 Nov 2026 21:33:57 -0500
+Subject: [PATCH] net: qrtr: smd: Don't wake for control packets
+
+With wakeup enabled on the IPCRTR channel, for example so incoming
+calls and SMS can wake the system, glink reports every message on it
+as a wakeup event, including name service traffic. On SDM845 the WLAN
+services on the modem re-register while the system suspends, so most
+suspend attempts abort with "early wake event detected".
+
+Let the rpmsg client report wakeups itself, and have qrtr_smd report
+one only for data packets.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/rpmsg/qcom_glink_native.c |  5 +++--
+ include/linux/rpmsg.h             |  3 +++
+ net/qrtr/af_qrtr.c                |  8 ++++++++
+ net/qrtr/qrtr.h                   |  2 ++
+ net/qrtr/smd.c                    | 10 ++++++++++
+ 5 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
+index 302ae03..35d4b1c 100644
+--- a/drivers/rpmsg/qcom_glink_native.c
++++ b/drivers/rpmsg/qcom_glink_native.c
+@@ -1006,8 +1006,9 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+ 
+ 		qcom_glink_rx_done(glink, channel, intent);
+ 
+-		pm_wakeup_ws_event(channel->ept.rpdev->dev.power.wakeup, 0,
+-				   true);
++		if (!channel->ept.rx_wakeup_by_client)
++			pm_wakeup_ws_event(channel->ept.rpdev->dev.power.wakeup, 0,
++					   true);
+ 	}
+ 
+ advance_rx:
+diff --git a/include/linux/rpmsg.h b/include/linux/rpmsg.h
+index 0171c49..024bd9f 100644
+--- a/include/linux/rpmsg.h
++++ b/include/linux/rpmsg.h
+@@ -71,6 +71,8 @@ typedef int (*rpmsg_flowcontrol_cb_t)(struct rpmsg_device *, void *, bool);
+  * @cb_lock: must be taken before accessing/changing @cb
+  * @addr: local rpmsg address
+  * @priv: private data for the driver's use
++ * @rx_wakeup_by_client: the client reports wakeup events for received
++ *			messages itself, instead of every message counting as one
+  *
+  * In essence, an rpmsg endpoint represents a listener on the rpmsg bus, as
+  * it binds an rpmsg address with an rx callback handler.
+@@ -94,6 +96,7 @@ struct rpmsg_endpoint {
+ 	struct mutex cb_lock;
+ 	u32 addr;
+ 	void *priv;
++	bool rx_wakeup_by_client;
+ 
+ 	const struct rpmsg_endpoint_ops *ops;
+ };
+diff --git a/net/qrtr/af_qrtr.c b/net/qrtr/af_qrtr.c
+index 45cb8e8..61111ee 100644
+--- a/net/qrtr/af_qrtr.c
++++ b/net/qrtr/af_qrtr.c
+@@ -551,15 +551,23 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
+ 	if (cb->type == QRTR_TYPE_RESUME_TX) {
+ 		qrtr_tx_resume(node, skb);
+ 	} else {
++		bool wakeup;
++
+ 		ipc = qrtr_port_lookup(cb->dst_port);
+ 		if (!ipc)
+ 			goto err;
+ 
++		/* Control traffic, like service announcements, isn't worth waking for */
++		wakeup = cb->type == QRTR_TYPE_DATA;
++
+ 		if (sock_queue_rcv_skb(&ipc->sk, skb)) {
+ 			qrtr_port_put(ipc);
+ 			goto err;
+ 		}
+ 
++		if (wakeup && ep->wakeup)
++			ep->wakeup(ep);
++
+ 		qrtr_port_put(ipc);
+ 	}
+ 
+diff --git a/net/qrtr/qrtr.h b/net/qrtr/qrtr.h
+index de2de69..e9c62c9 100644
+--- a/net/qrtr/qrtr.h
++++ b/net/qrtr/qrtr.h
+@@ -19,6 +19,8 @@ struct sk_buff;
+  */
+ struct qrtr_endpoint {
+ 	int (*xmit)(struct qrtr_endpoint *ep, struct sk_buff *skb);
++	/* optional: called for each data packet delivered to a socket */
++	void (*wakeup)(struct qrtr_endpoint *ep);
+ 	/* private: not for endpoint use */
+ 	struct qrtr_node *node;
+ };
+diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
+index 8b30b82..af7b252 100644
+--- a/net/qrtr/smd.c
++++ b/net/qrtr/smd.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/module.h>
++#include <linux/pm_wakeup.h>
+ #include <linux/skbuff.h>
+ #include <linux/rpmsg.h>
+ 
+@@ -56,6 +57,13 @@ out:
+ 	return rc;
+ }
+ 
++static void qcom_smd_qrtr_wakeup(struct qrtr_endpoint *ep)
++{
++	struct qrtr_smd_dev *qdev = container_of(ep, struct qrtr_smd_dev, ep);
++
++	pm_wakeup_ws_event(qdev->dev->power.wakeup, 0, true);
++}
++
+ static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
+ {
+ 	struct qrtr_smd_dev *qdev;
+@@ -68,6 +76,8 @@ static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
+ 	qdev->channel = rpdev->ept;
+ 	qdev->dev = &rpdev->dev;
+ 	qdev->ep.xmit = qcom_smd_qrtr_send;
++	qdev->ep.wakeup = qcom_smd_qrtr_wakeup;
++	rpdev->ept->rx_wakeup_by_client = true;
+ 
+ 	rc = qrtr_endpoint_register(&qdev->ep, QRTR_EP_NID_AUTO);
+ 	if (rc)
+-- 
+2.56.1
+

@@ -1,0 +1,52 @@
+From 31a706b6e37f01871e48ab30bb8e23e3590d8e74 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Mon, 30 Nov 2026 22:43:40 -0500
+Subject: [PATCH] usb: typec: tcpm: Add pd_disable module parameter
+
+Allow turning USB PD off for all ports at runtime, as if they had
+pd-disable, falling back to the default power opmode when the port
+has no typec-power-opmode. Takes effect when a port is registered, so
+rebind the port driver after changing it.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/usb/typec/tcpm/tcpm.c | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/usb/typec/tcpm/tcpm.c b/drivers/usb/typec/tcpm/tcpm.c
+index bb90211..dd5e478 100644
+--- a/drivers/usb/typec/tcpm/tcpm.c
++++ b/drivers/usb/typec/tcpm/tcpm.c
+@@ -8301,6 +8301,10 @@ static void tcpm_fw_get_sink_caps_ext(struct tcpm_port *port,
+ 		 caps->spr_op_pdp, caps->spr_max_pdp);
+ }
+ 
++static bool pd_disable = true;
++module_param(pd_disable, bool, 0644);
++MODULE_PARM_DESC(pd_disable, "Disable USB PD on all ports, as if they had pd-disable (applies when a port is registered)");
++
+ static int tcpm_fw_get_caps(struct tcpm_port *port, struct fwnode_handle *fwnode)
+ {
+ 	struct fwnode_handle *capabilities, *caps = NULL;
+@@ -8336,13 +8340,16 @@ static int tcpm_fw_get_caps(struct tcpm_port *port, struct fwnode_handle *fwnode
+ 		port->typec_caps.accessory[mode++] = TYPEC_ACCESSORY_DEBUG;
+ 
+ 	port->port_type = port->typec_caps.type;
+-	port->pd_supported = !fwnode_property_read_bool(fwnode, "pd-disable");
++	port->pd_supported = !pd_disable &&
++			     !fwnode_property_read_bool(fwnode, "pd-disable");
+ 	port->slow_charger_loop = fwnode_property_read_bool(fwnode, "slow-charger-loop");
+ 	port->self_powered = fwnode_property_read_bool(fwnode, "self-powered");
+ 
+ 	if (!port->pd_supported) {
+ 		ret = fwnode_property_read_string(fwnode, "typec-power-opmode", &opmode_str);
+-		if (ret)
++		if (ret && pd_disable)
++			opmode_str = "default";
++		else if (ret)
+ 			return ret;
+ 		ret = typec_find_pwr_opmode(opmode_str);
+ 		if (ret < 0)
+-- 
+2.56.1
+

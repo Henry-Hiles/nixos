@@ -1,0 +1,54 @@
+From 0abb241282f9e29b3e6e3d88e3f2bb371c8df673 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Mon, 30 Nov 2026 20:27:01 -0500
+Subject: [PATCH] arm64: dts: qcom: sdm845-oneplus: Drop the WCN3990 SW_CTRL
+ pinctrl
+
+PM8998 GPIO3 isn't writable from HLOS on these devices, so applying
+the SW_CTRL pin configuration fails on every boot:
+
+  spmi spmi-0: disallowed SPMI write to sid=0, addr=0xC240
+  pwrseq-qcom_wcn wcn3990-pmu: error -EPERM: Error applying setting, reverse things back
+
+The power sequencer doesn't use the pin, so drop the pinctrl state and
+keep swctrl-gpios as a description of the line.
+
+Tested on OnePlus 6T (fajita).
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ arch/arm64/boot/dts/qcom/sdm845-oneplus-common.dtsi | 11 -----------
+ 1 file changed, 11 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm845-oneplus-common.dtsi b/arch/arm64/boot/dts/qcom/sdm845-oneplus-common.dtsi
+index a7f36cf..0ee80f7 100644
+--- a/arch/arm64/boot/dts/qcom/sdm845-oneplus-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/sdm845-oneplus-common.dtsi
+@@ -238,9 +238,6 @@
+ 	wcn3990-pmu {
+ 		compatible = "qcom,wcn3990-pmu";
+ 
+-		pinctrl-0 = <&sw_ctrl_default>;
+-		pinctrl-names = "default";
+-
+ 		vddio-supply = <&vreg_s4a_1p8>;
+ 		vddxo-supply = <&vreg_l7a_1p8>;
+ 		vddrf-supply = <&vreg_l17a_1p3>;
+@@ -867,14 +864,6 @@
+ };
+ 
+ &pm8998_gpios {
+-	sw_ctrl_default: sw-ctrl-default-state {
+-		pins = "gpio3";
+-		function = "normal";
+-
+-		input-enable;
+-		bias-pull-down;
+-	};
+-
+ 	volume_down_gpio: pm8998-gpio5-state {
+ 		pinconf {
+ 			pins = "gpio5";
+-- 
+2.56.1
+

@@ -1,24 +1,18 @@
-From bab1ec6436306285408b5081465507f214d9c933 Mon Sep 17 00:00:00 2001
+From 7f31cd5268e0594027aece2b4078d98193ffeb7c Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Mon, 30 Nov 2026 15:51:15 -0500
 Subject: [PATCH] interconnect: qcom: sdm845: Keep MM1 voted in the sleep set
 
-The MM1 keepalive only applies to the AMC and WAKE buckets, so once
-the last MMNOC client (MDSS, when the display turns off) drops its
-votes, MM1 goes to zero in the APPS sleep set.
+The MM1 keepalive only covers the AMC and WAKE buckets, so once MDSS
+drops its votes on display off, MM1 goes to zero in the sleep set.
 
-On SDM845 with IPA initialised, the next APPS power collapse after
-that never comes back: the last CPU powers off the cluster domain with
-a valid RSC wake timer programmed, and the AOP log shows the PDC wake
-interrupt arriving, but APPS never wakes and the secure watchdog
-eventually resets the device. Before that collapse the AOP log shows
-an extra CNOC/QUP/MMNOC handshake for APPS that is absent from normal
-power collapses while MM1 is still voted.
+On SDM845 with IPA initialised, the next APPS power collapse then
+never wakes up: the PDC wake interrupt reaches the AOP, but APPS stays
+down until the watchdog resets the device. Holding a vote on MM1 from
+the icc debugfs client avoids it.
 
-Keeping MM1 above zero in the sleep set, as an icc debugfs client
-voting only on qxm_camnoc_hf0_uncomp -> qns_camnoc_uncomp does, avoids
-the hang. Add a keepalive_sleep flag that extends the keepalive to the
-sleep bucket and set it for MM1 on SDM845.
+Add a keepalive_sleep flag that extends the keepalive to the sleep
+bucket, and set it for MM1 on SDM845.
 
 Tested on OnePlus 6T (fajita).
 

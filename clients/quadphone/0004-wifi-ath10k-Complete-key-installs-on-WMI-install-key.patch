@@ -1,0 +1,38 @@
+From a58d28fb5187e78d697cbdcd3aeed3fbf58845ab Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Mon, 30 Nov 2026 21:01:08 -0500
+Subject: [PATCH] wifi: ath10k: Complete key installs on WMI install key
+ complete event
+
+ath10k_install_key() waits for install_key_done, which only the HTT
+security indication completes. WCN3990 firmware doesn't send that when
+a key is removed, so removing the pairwise key on every disconnect
+times out after 3 seconds:
+
+  ath10k_snoc 18800000.wifi: failed to install key for vdev 0 peer ...: -110
+  wlan0: failed to remove key (0, ...) from hardware (-110)
+
+WMI_VDEV_INSTALL_KEY_COMPLETE_EVENTID is handled but only logged.
+Complete install_key_done from it too.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/net/wireless/ath/ath10k/wmi.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wmi.c b/drivers/net/wireless/ath/ath10k/wmi.c
+index e57588c..8506224 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi.c
++++ b/drivers/net/wireless/ath/ath10k/wmi.c
+@@ -5339,6 +5339,8 @@ void ath10k_wmi_event_vdev_install_key_complete(struct ath10k *ar,
+ 						struct sk_buff *skb)
+ {
+ 	ath10k_dbg(ar, ATH10K_DBG_WMI, "WMI_VDEV_INSTALL_KEY_COMPLETE_EVENTID\n");
++
++	complete(&ar->install_key_done);
+ }
+ 
+ void ath10k_wmi_event_inst_rssi_stats(struct ath10k *ar, struct sk_buff *skb)
+-- 
+2.56.1
+
