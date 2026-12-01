@@ -41,7 +41,19 @@
     "olm-3.2.16"
   ];
 
-  networking.modemmanager.enable = true;
+  networking.modemmanager = {
+    enable = true;
+    # Drop once nixpkgs has a release with it
+    package = pkgs.modemmanager.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        (pkgs.fetchpatch {
+          name = "mm-fix-cleanup-of-multiplexed-bearers.patch";
+          url = "https://github.com/linux-mobile-broadband/ModemManager/commit/0edcb916ad2b7267caf73bbd9a31e46da0727a00.patch";
+          hash = "sha256-77CkwOWXsiB+1VVID6c0/CSel9IA9UDHarJzhfMygJI=";
+        })
+      ];
+    });
+  };
 
   systemd = {
     # Wake from suspend for calls and texts

@@ -1,4 +1,4 @@
-From 63b28ee5c0dafc0018e56b3dff16f6fa912b39c0 Mon Sep 17 00:00:00 2001
+From fd31f8e3ed0cc1668c079c98dcb87a206b92ef69 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Mon, 30 Nov 2026 21:33:57 -0500
 Subject: [PATCH] net: qrtr: smd: Don't wake for control packets
@@ -14,12 +14,12 @@ one only for data packets.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- drivers/rpmsg/qcom_glink_native.c |  5 +++--
- include/linux/rpmsg.h             |  3 +++
- net/qrtr/af_qrtr.c                |  8 ++++++++
- net/qrtr/qrtr.h                   |  2 ++
- net/qrtr/smd.c                    | 10 ++++++++++
- 5 files changed, 26 insertions(+), 2 deletions(-)
+ drivers/rpmsg/qcom_glink_native.c | 5 +++--
+ include/linux/rpmsg.h             | 3 +++
+ net/qrtr/af_qrtr.c                | 8 ++++++++
+ net/qrtr/qrtr.h                   | 2 ++
+ net/qrtr/smd.c                    | 9 +++++++++
+ 5 files changed, 25 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
 index 302ae03..35d4b1c 100644
@@ -100,18 +100,10 @@ index de2de69..e9c62c9 100644
  	struct qrtr_node *node;
  };
 diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
-index 8b30b82..af7b252 100644
+index 8b30b82..10fd6eb 100644
 --- a/net/qrtr/smd.c
 +++ b/net/qrtr/smd.c
-@@ -5,6 +5,7 @@
-  */
- 
- #include <linux/module.h>
-+#include <linux/pm_wakeup.h>
- #include <linux/skbuff.h>
- #include <linux/rpmsg.h>
- 
-@@ -56,6 +57,13 @@ out:
+@@ -56,6 +56,13 @@ out:
  	return rc;
  }
  
@@ -125,7 +117,7 @@ index 8b30b82..af7b252 100644
  static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
  {
  	struct qrtr_smd_dev *qdev;
-@@ -68,6 +76,8 @@ static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
+@@ -68,6 +75,8 @@ static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
  	qdev->channel = rpdev->ept;
  	qdev->dev = &rpdev->dev;
  	qdev->ep.xmit = qcom_smd_qrtr_send;
