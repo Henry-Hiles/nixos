@@ -24,11 +24,16 @@
     }
     {
       # FOD high-brightness mode for the optical sensor: a write-only
-      # "fod_hbm" sysfs attr on the sofef00 DSI panel. The capture exposure
-      # is calibrated for bright (green) illumination, so the FOD overlay
-      # enables HBM transiently around the sensor read.
+      # "fod_hbm" sysfs attr on the DSI panel. The capture exposure is
+      # calibrated for bright (green) illumination, so the FOD overlay
+      # enables HBM transiently around the sensor read. The 6T ships two
+      # panel variants; patch both so whichever binds has the control.
       name = "sofef00-fod-hbm";
       patch = ./fingerprint/sofef00-hbm.patch;
+    }
+    {
+      name = "s6e3fc2x01-fod-hbm";
+      patch = ./fingerprint/s6e3fc2x01-hbm.patch;
     }
   ];
 
