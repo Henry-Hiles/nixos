@@ -1,0 +1,88 @@
+drm/panel: samsung-sofef00: add FOD high-brightness-mode sysfs control
+
+The OnePlus 6T's in-display optical fingerprint sensor needs the AMOLED
+driven bright (and, per OnePlus, green) during capture; its capture
+exposure is calibrated for that high-brightness illumination. Expose a
+write-only "fod_hbm" sysfs attribute on the DSI device:
+
+  echo 0    > fod_hbm   # normal brightness control (DCS 0x53 0x20)
+  echo 1023 > fod_hbm   # HBM on (DCS 0x53 0xe0) at brightness 0x51 0x3ff
+  echo N    > fod_hbm   # HBM on at brightness N (1..1023), to sweep
+
+Off by default, so normal display use is unaffected; a capture flow
+enables it transiently around the sensor read.
+--- a/drivers/gpu/drm/panel/panel-samsung-sofef00.c
++++ b/drivers/gpu/drm/panel/panel-samsung-sofef00.c
+@@ -10,6 +10,7 @@
+ #include <linux/of.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/backlight.h>
++#include <linux/kstrtox.h>
+ 
+ #include <video/mipi_display.h>
+ 
+@@ -194,6 +195,53 @@
+ 	.update_status = sofef00_panel_bl_update_status,
+ };
+ 
++/*
++ * FOD high-brightness mode. The in-display optical fingerprint sensor needs
++ * the panel driven bright during capture, and its exposure is calibrated for
++ * that illumination. Writing a non-zero level puts the DDIC into HBM
++ * (DCS 0x53 0xe0) at that brightness (DCS 0x51); writing 0 restores normal
++ * brightness control. Off by default; a capture flow toggles it transiently.
++ */
++static ssize_t fod_hbm_store(struct device *dev,
++			     struct device_attribute *attr,
++			     const char *buf, size_t count)
++{
++	struct mipi_dsi_device *dsi = to_mipi_dsi_device(dev);
++	struct sofef00_panel *ctx = mipi_dsi_get_drvdata(dsi);
++	struct mipi_dsi_multi_context dsi_ctx = { .dsi = dsi };
++	u16 level;
++	int ret;
++
++	ret = kstrtou16(buf, 0, &level);
++	if (ret)
++		return ret;
++	if (level > 1023)
++		level = 1023;
++
++	if (!ctx->panel.prepared)
++		return -EIO;
++
++	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
++	if (level)
++		mipi_dsi_dcs_write_seq_multi(&dsi_ctx,
++					     MIPI_DCS_WRITE_CONTROL_DISPLAY, 0xe0);
++	else
++		mipi_dsi_dcs_write_seq_multi(&dsi_ctx,
++					     MIPI_DCS_WRITE_CONTROL_DISPLAY, 0x20);
++	mipi_dsi_dcs_set_display_brightness_large(dsi,
++		level ? level : backlight_get_brightness(ctx->panel.backlight));
++	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
++
++	return dsi_ctx.accum_err ? dsi_ctx.accum_err : count;
++}
++static DEVICE_ATTR_WO(fod_hbm);
++
++static struct attribute *sofef00_attrs[] = {
++	&dev_attr_fod_hbm.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(sofef00);
++
+ static struct backlight_device *
+ sofef00_create_backlight(struct mipi_dsi_device *dsi)
+ {
+@@ -247,6 +295,10 @@
+ 		return dev_err_probe(dev, PTR_ERR(ctx->panel.backlight),
+ 				     "Failed to create backlight\n");
+ 
++	ret = devm_device_add_group(dev, &sofef00_group);
++	if (ret)
++		return dev_err_probe(dev, ret, "Failed to add fod_hbm sysfs\n");
++
+ 	ret = devm_drm_panel_add(dev, &ctx->panel);
+ 	if (ret)
+ 		return ret;

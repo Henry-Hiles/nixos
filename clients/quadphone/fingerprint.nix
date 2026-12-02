@@ -22,6 +22,14 @@
         INPUT_GOODIX_FP_SPI = module;
       };
     }
+    {
+      # FOD high-brightness mode for the optical sensor: a write-only
+      # "fod_hbm" sysfs attr on the sofef00 DSI panel. The capture exposure
+      # is calibrated for bright (green) illumination, so the FOD overlay
+      # enables HBM transiently around the sensor read.
+      name = "sofef00-fod-hbm";
+      patch = ./fingerprint/sofef00-hbm.patch;
+    }
   ];
 
   # The trusted app (gfp9508.mdt, .b00-.b07, from the stock modem partition's
