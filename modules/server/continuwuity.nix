@@ -58,7 +58,6 @@
 
             cache_capacity_modifier = 1.5;
             db_cache_capacity_mb = 2048;
-            allow_sticky_events = true;
 
             allow_prometheus_metrics = true;
 

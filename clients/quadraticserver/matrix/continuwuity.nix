@@ -68,6 +68,15 @@ in
         ];
       };
 
+      experiments = {
+        msc3814 = true;
+        msc4174 = true;
+        msc4406 = true;
+        msc4494 = true;
+        msc4560 = true;
+        msc2815.enabled = true;
+      };
+
       admins_list = [
         "@nexusbot:federated.nexus"
         "@quadradical:federated.nexus"
