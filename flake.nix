@@ -45,7 +45,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sable-next = {
-      url = "git+https://git.sable.moe/SableClient/sable-next";
+      url = "git+https://git.sable.moe/SableClient/sable-next?ref=v26.12.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     stylix = {
