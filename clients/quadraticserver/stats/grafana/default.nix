@@ -7,13 +7,11 @@
 
 let
   secretName = "grafanaSecret";
-  passwordName = "grafanaPassword";
   credentialDirectory = "/run/credentials/grafana.service/";
 in
 {
   systemd.services.grafana.serviceConfig.LoadCredential = [
     "${secretName}:${config.age.secrets."grafanaSecret.age".path}"
-    "${passwordName}:${config.age.secrets."grafanaPassword.age".path}"
   ];
 
   services =
@@ -39,11 +37,14 @@ in
           security = {
             cookie_secure = true;
             secret_key = "$__file{${credentialDirectory}${secretName}}";
-
-            admin_user = "quadradical";
-            admin_password = "$__file{${credentialDirectory}${passwordName}}";
           };
 
+          # Read-only: everything is provisioned, so nobody needs to log in
+          auth = {
+            disable_login_form = true;
+            disable_signout_menu = true;
+          };
+          "auth.basic".enabled = false;
           "auth.anonymous".enabled = true;
           analytics.feedback_links_enabled = false;
           users.default_theme = "system";
