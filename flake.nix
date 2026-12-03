@@ -25,7 +25,7 @@
       flake = false;
     };
     nixphone = {
-      url = "git+https://codeberg.org/nixphone/nixphone?ref=sdm845-mainline/7.4-rc2";
+      url = "git+https://codeberg.org/nixphone/nixphone?ref=quad/nexus";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     continuwuity = {

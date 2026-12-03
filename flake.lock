@@ -638,11 +638,11 @@
         "nixpkgs-lib": "nixpkgs-lib_4"
       },
       "locked": {
-        "lastModified": 1793576659,
-        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
         "type": "github"
       },
       "original": {
@@ -798,11 +798,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796100066,
-        "narHash": "sha256-0q36QxJqc4Ygp+EPnGbGGMzr7vz2MCo6ulldGE2RSxQ=",
+        "lastModified": 1796240311,
+        "narHash": "sha256-zYLW2lALoz0sVCedp/VOMN0JMsZW61307MkCalY2RD8=",
         "ref": "refs/heads/main",
-        "rev": "d0d45141a82df50d6971c79a643d433f71bd71f0",
-        "revCount": 402,
+        "rev": "873389ef45a23f6432a8cce573fd9fb7b4dd765e",
+        "revCount": 406,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -859,11 +859,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796066311,
-        "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
+        "lastModified": 1796271879,
+        "narHash": "sha256-6Z1TGu7XPMSZEXnRZM9VyoWw6y3qiJp6RNUXbZVXj48=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
+        "rev": "2804134ce5809d705ea299e4f98ad4552b065788",
         "type": "github"
       },
       "original": {
@@ -916,11 +916,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796143800,
-        "narHash": "sha256-HWYCSd9+gdzmoum/5Pgh3J5Fk0vTlnDM611dMpg2gUo=",
+        "lastModified": 1796245729,
+        "narHash": "sha256-e3p5ldGf5YtA5LluOo6lNzkk/0c+0P0yuXZ4/p7JcuA=",
         "ref": "refs/heads/main",
-        "rev": "fb5e14091e915378b5ee79c8227bcf1ddb85c3d1",
-        "revCount": 1334,
+        "rev": "a7a21f4d1a9968a65210c407c6337405d798c65c",
+        "revCount": 1341,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -1037,27 +1037,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1796010263,
-        "narHash": "sha256-ZWxuv1rPO/vWWg3PhIVV1vurGqfQdbwarNOOvuqbtoM=",
-        "ref": "sdm845-mainline/7.4-rc2",
-        "rev": "aa45797e472e67e603cc0c9979fd01df6a609c25",
-        "revCount": 56,
+        "lastModified": 1796275232,
+        "narHash": "sha256-T/mteJ2OR8VStWqs3UA9nOAR5Wse9EJsni6nSFd7OlY=",
+        "ref": "quad/nexus",
+        "rev": "1a01e0f7176923136e16468b7d4219b5a7d99525",
+        "revCount": 57,
         "type": "git",
         "url": "https://codeberg.org/nixphone/nixphone"
       },
       "original": {
-        "ref": "sdm845-mainline/7.4-rc2",
+        "ref": "quad/nexus",
         "type": "git",
         "url": "https://codeberg.org/nixphone/nixphone"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795911899,
-        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {
@@ -1114,11 +1114,11 @@
     },
     "nixpkgs-lib_4": {
       "locked": {
-        "lastModified": 1793504054,
-        "narHash": "sha256-ThkfL3D/FhCiZFc9+3BtxwuMmpuK+/bGtXCSo1+yVew=",
+        "lastModified": 1795928076,
+        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
         "owner": "nix-community",
         "repo": "nixpkgs.lib",
-        "rev": "7851ba61fd862b277cb6a9cef37394bc18bb94e4",
+        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
         "type": "github"
       },
       "original": {
@@ -1234,11 +1234,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796234675,
-        "narHash": "sha256-uJ6nQPUo+ldDUbADyHlXRUoSL2CD9vpR/eFIDDoomO4=",
+        "lastModified": 1796274515,
+        "narHash": "sha256-EV/y2NDU77GwOA8uKjyWyFVkgxBo3JZV4HyQt9+6LHU=",
         "ref": "refs/heads/main",
-        "rev": "669daa4d880408c604507b8e7d36563d43c1024f",
-        "revCount": 13,
+        "rev": "24eeb7b5dc7da25ff7a5e9fd15048c7bf87d04cd",
+        "revCount": 14,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
