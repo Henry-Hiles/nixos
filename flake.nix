@@ -68,10 +68,6 @@
       url = "git+https://git.federated.nexus/federated-nexus/nexusbot";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    agenix-cli = {
-      url = "github:cole-h/agenix-cli";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     agenix = {
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -4,7 +4,7 @@
     mutableUsers = false;
     users =
       let
-        password = config.age.secrets."password-${config.networking.hostName}.age".path;
+        password = config.age.secrets."password.age".path;
       in
       {
         root.hashedPasswordFile = password;
