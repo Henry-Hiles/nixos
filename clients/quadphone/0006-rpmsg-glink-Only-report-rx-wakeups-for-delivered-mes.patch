@@ -10,25 +10,30 @@ dereferences ept.rpdev for every message, which is still NULL when
 data arrives while qcom_glink_create_ept() is opening the channel,
 crashing at boot when qrtr_smd probes.
 
+The rx path can also see ept.cb set before ept.rpdev, since
+qcom_glink_create_ept() publishes them without recv_lock, and ept.rpdev
+outlives the endpoint after qcom_glink_destroy_ept(). Publish and clear
+both under recv_lock, and only report the wakeup with a live rpdev.
+
 Link: https://lore.kernel.org/phone-devel/?q=rpmsg%3A+glink%3A+Support+waking+up+on+channel+rx
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- drivers/rpmsg/qcom_glink_native.c | 4 +---
- 1 file changed, 1 insertion(+), 3 deletions(-)
+ drivers/rpmsg/qcom_glink_native.c | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
-index 302ae03..b99d96a 100644
 --- a/drivers/rpmsg/qcom_glink_native.c
 +++ b/drivers/rpmsg/qcom_glink_native.c
-@@ -998,6 +998,7 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+@@ -998,6 +998,8 @@
  					intent->offset,
  					channel->ept.priv,
  					RPMSG_ADDR_ANY);
-+			pm_wakeup_hard_event(&channel->ept.rpdev->dev);
++			if (channel->ept.rpdev)
++				pm_wakeup_hard_event(&channel->ept.rpdev->dev);
  		}
  		spin_unlock(&channel->recv_lock);
  
-@@ -1005,9 +1006,6 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+@@ -1005,9 +1007,6 @@
  		channel->buf = NULL;
  
  		qcom_glink_rx_done(glink, channel, intent);
@@ -38,6 +43,26 @@ index 302ae03..b99d96a 100644
  	}
  
  advance_rx:
+@@ -1352,10 +1351,12 @@
+ 	}
+ 
+ 	ept = &channel->ept;
++	spin_lock_irqsave(&channel->recv_lock, flags);
+ 	ept->rpdev = rpdev;
+ 	ept->cb = cb;
+ 	ept->priv = priv;
+ 	ept->ops = &glink_endpoint_ops;
++	spin_unlock_irqrestore(&channel->recv_lock, flags);
+ 
+ 	return ept;
+ }
+@@ -1419,6 +1420,7 @@
+ 
+ 	spin_lock_irqsave(&channel->recv_lock, flags);
+ 	channel->ept.cb = NULL;
++	channel->ept.rpdev = NULL;
+ 	spin_unlock_irqrestore(&channel->recv_lock, flags);
+ 
+ 	qcom_glink_send_close_req(glink, channel);
 -- 
 2.56.1
-

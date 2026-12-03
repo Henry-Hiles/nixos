@@ -14,24 +14,24 @@ one only for data packets delivered to userspace sockets.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- drivers/rpmsg/qcom_glink_native.c |  3 ++-
+ drivers/rpmsg/qcom_glink_native.c |  2 +-
  include/linux/rpmsg.h             |  3 +++
  net/qrtr/af_qrtr.c                | 10 ++++++++++
  net/qrtr/qrtr.h                   |  2 ++
  net/qrtr/smd.c                    |  9 +++++++++
- 5 files changed, 26 insertions(+), 1 deletion(-)
+ 5 files changed, 25 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/rpmsg/qcom_glink_native.c b/drivers/rpmsg/qcom_glink_native.c
 index b99d96a..5623d13 100644
 --- a/drivers/rpmsg/qcom_glink_native.c
 +++ b/drivers/rpmsg/qcom_glink_native.c
-@@ -998,7 +998,8 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
+@@ -998,7 +998,7 @@ static int qcom_glink_rx_data(struct qcom_glink *glink, size_t avail)
  					intent->offset,
  					channel->ept.priv,
  					RPMSG_ADDR_ANY);
--			pm_wakeup_hard_event(&channel->ept.rpdev->dev);
-+			if (!channel->ept.rx_wakeup_by_client)
-+				pm_wakeup_hard_event(&channel->ept.rpdev->dev);
+-			if (channel->ept.rpdev)
++			if (channel->ept.rpdev && !channel->ept.rx_wakeup_by_client)
+ 				pm_wakeup_hard_event(&channel->ept.rpdev->dev);
  		}
  		spin_unlock(&channel->recv_lock);
  
