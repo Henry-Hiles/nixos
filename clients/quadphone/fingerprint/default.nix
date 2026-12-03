@@ -111,30 +111,34 @@ in
   imports = [ inputs.qseecom-supplicant.nixosModules.default ];
 
   # Serves what QSEE trusted apps call back into, and loads the sensor's
-  services.qseecom-supplicant = {
-    enable = true;
-    root = "/var/lib/goodix-fp";
-    firmwareDirectory = "/var/lib/goodix-fp/firmware";
-    apps = [ "gfp9508" ];
+  services = {
+    qseecom-supplicant = {
+      enable = true;
+      root = "/var/lib/goodix-fp";
+      firmwareDirectory = "/var/lib/goodix-fp/firmware";
+      apps = [ "gfp9508" ];
+    };
+    fprintd = {
+      enable = true;
+      package = (pkgs.fprintd.override { inherit libfprint; }).overrideAttrs (old: {
+        # gdbus-codegen, which cross builds don't otherwise get
+        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.buildPackages.glib ];
+      });
+    };
   };
-  systemd.services.qseecom-supplicant.serviceConfig.ExecStartPre = lib.getExe goodix-fp-firmware;
 
-  services.fprintd = {
-    enable = true;
-    package = (pkgs.fprintd.override { inherit libfprint; }).overrideAttrs (old: {
-      # gdbus-codegen, which cross builds don't otherwise get
-      nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.buildPackages.glib ];
-    });
-  };
-  systemd.services.fprintd = {
-    wants = [ "qseecom-supplicant.service" ];
-    after = [ "qseecom-supplicant.service" ];
-    # The TEE, the sensor's power, and the touchscreen it waits for a finger on
-    serviceConfig.DeviceAllow = [
-      "char-tee rw"
-      "/dev/goodix_fp rw"
-      "char-input r"
-    ];
+  systemd.services = {
+    qseecom-supplicant.serviceConfig.ExecStartPre = lib.getExe goodix-fp-firmware;
+    fprintd = {
+      wants = [ "qseecom-supplicant.service" ];
+      after = [ "qseecom-supplicant.service" ];
+      # The TEE, the sensor's power, and the touchscreen it waits for a finger on
+      serviceConfig.DeviceAllow = [
+        "char-tee rw"
+        "/dev/goodix_fp rw"
+        "char-input r"
+      ];
+    };
   };
 
   programs.quadshell.fingerprint = {
