@@ -24,6 +24,14 @@
       url = "git+https://gitlab.gnome.org/Henry-Hiles/stevia?ref=quad/mobile";
       flake = false;
     };
+    libfprint-goodixqsee = {
+      url = "git+https://gitlab.freedesktop.org/Henry-Hiles/libfprint?ref=goodixqsee";
+      flake = false;
+    };
+    qseecom-supplicant = {
+      url = "git+https://git.federated.nexus/Henry-Hiles/qseecom-supplicant";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixphone = {
       url = "git+https://codeberg.org/nixphone/nixphone?ref=quad/nexus";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -1,4 +1,8 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  ...
+}:
 {
   options.quad.session = lib.mkOption {
     type = lib.types.str;
@@ -8,17 +12,16 @@
   config.services.greetd = {
     enable = true;
     restart = true;
-    settings =
-      let
-        initial_session = {
-          command = config.quad.session;
-          user = "quadradical";
-        };
-      in
-      {
-        inherit initial_session;
-
-        default_session = initial_session;
+    settings = {
+      initial_session = {
+        command = config.quad.session;
+        user = "quadradical";
       };
+
+      default_session = {
+        command = "rm -f /run/greetd.run";
+        user = "root";
+      };
+    };
   };
 }

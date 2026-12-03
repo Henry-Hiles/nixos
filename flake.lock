@@ -817,6 +817,23 @@
         "type": "github"
       }
     },
+    "libfprint-goodixqsee": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796321947,
+        "narHash": "sha256-++Z3Pqyf2QQakk006415ngvYZlU5ciQP73EnpvoQLL0=",
+        "ref": "goodixqsee",
+        "rev": "da06b618cbb7af687b958e86c9715b175c32f247",
+        "revCount": 2066,
+        "type": "git",
+        "url": "https://gitlab.freedesktop.org/Henry-Hiles/libfprint"
+      },
+      "original": {
+        "ref": "goodixqsee",
+        "type": "git",
+        "url": "https://gitlab.freedesktop.org/Henry-Hiles/libfprint"
+      }
+    },
     "lk-jwt-service-module": {
       "flake": false,
       "locked": {
@@ -1172,6 +1189,26 @@
         "type": "github"
       }
     },
+    "qseecom-supplicant": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796323841,
+        "narHash": "sha256-/UOLztHH4jRhKS49XQ4hQFQfHxocn2kPyVaLxwCZ7LI=",
+        "ref": "refs/heads/main",
+        "rev": "4e5eca192559dd3bd9dffa877919261e9fda5682",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/qseecom-supplicant"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/qseecom-supplicant"
+      }
+    },
     "quadshell": {
       "inputs": {
         "nixpkgs": [
@@ -1179,11 +1216,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796317061,
-        "narHash": "sha256-drwkj5f9NDmBo/k+btUGEKlG2DLqqv7uEhbKAq/jkas=",
+        "lastModified": 1796321284,
+        "narHash": "sha256-HCsNVpQTi9cvPGD3lTWjpg3NRjqtRE/U34bBFJypntI=",
         "ref": "refs/heads/main",
-        "rev": "1c5830a3dcfa94070a51651775e61c5dbe1f879b",
-        "revCount": 17,
+        "rev": "d83e61ba9fe82773c9aa0fa090e75d4d3cc59b4a",
+        "revCount": 19,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
@@ -1206,6 +1243,7 @@
         "gadgetfs": "gadgetfs",
         "gaypanel": "gaypanel",
         "home-manager": "home-manager",
+        "libfprint-goodixqsee": "libfprint-goodixqsee",
         "lk-jwt-service-module": "lk-jwt-service-module",
         "matrixoidc": "matrixoidc",
         "nexus": "nexus",
@@ -1214,6 +1252,7 @@
         "nix-maid": "nix-maid",
         "nixphone": "nixphone",
         "nixpkgs": "nixpkgs",
+        "qseecom-supplicant": "qseecom-supplicant",
         "quadshell": "quadshell",
         "run0-sudo-shim": "run0-sudo-shim",
         "sable": "sable",
