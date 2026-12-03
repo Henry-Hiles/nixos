@@ -14,23 +14,7 @@
       "qcom/a630_gmu.bin.zst"
       "qcom/sdm845/OnePlus/enchilada/a630_zap.mbn.zst"
     ];
-
-    # DEBUG: arm the hardware watchdog from the initrd on, so a hang resets
-    # into crashdump (and can be ramdumped) instead of sitting there
-    kernelModules = [ "qcom_wdt" ];
-    systemd.settings.Manager.RuntimeWatchdogSec = "30s";
   };
-
-  # DEBUG: turn stuck tasks and lockups into panics, which stop the watchdog
-  # being fed, so silent boot hangs end up in crashdump too
-  boot.kernelParams = [
-    "hung_task_panic=1"
-    "hung_task_timeout_secs=60"
-    "softlockup_panic=1"
-    "hardlockup_panic=1"
-  ];
-  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
-  services.journald.settings.Journal.SyncIntervalSec = "5s";
 
   boot.kernelPatches = [
     {
