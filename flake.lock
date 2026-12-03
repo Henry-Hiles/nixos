@@ -861,11 +861,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796245729,
-        "narHash": "sha256-e3p5ldGf5YtA5LluOo6lNzkk/0c+0P0yuXZ4/p7JcuA=",
+        "lastModified": 1796315692,
+        "narHash": "sha256-APLJoMWmKSJb/egMy/NsP271gjVTlKqAw5xbZBtfc10=",
         "ref": "refs/heads/main",
-        "rev": "a7a21f4d1a9968a65210c407c6337405d798c65c",
-        "revCount": 1341,
+        "rev": "2e6fa1e7d81d48058d70a19526c70fe359a69595",
+        "revCount": 1342,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -1179,11 +1179,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796309891,
-        "narHash": "sha256-SVtxiS73KImJ/rIa4sQElz+AVMtv2ATJ8xO5bDF0SoU=",
+        "lastModified": 1796317061,
+        "narHash": "sha256-drwkj5f9NDmBo/k+btUGEKlG2DLqqv7uEhbKAq/jkas=",
         "ref": "refs/heads/main",
-        "rev": "f9705c8f6c410b325797932d5351ada56d256b66",
-        "revCount": 16,
+        "rev": "1c5830a3dcfa94070a51651775e61c5dbe1f879b",
+        "revCount": 17,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
