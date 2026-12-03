@@ -1383,16 +1383,16 @@
     "stevia-mobile": {
       "flake": false,
       "locked": {
-        "lastModified": 1796142519,
-        "narHash": "sha256-vS3YWodKJ9tbVfC4Xxxw6X9P3lE62dJAg08qBSZlWUQ=",
-        "ref": "quad/mobile",
-        "rev": "326d4744494ff1e89e2669c93140d43432703cad",
-        "revCount": 1364,
+        "lastModified": 1796336476,
+        "narHash": "sha256-kp9ZQ6AuepgTnBq2gA542itv9s+UD6Zul+U+recx8yc=",
+        "ref": "optional-device-state",
+        "rev": "fc40feff5b2aba00770bb401a55bd7bc69ba84d0",
+        "revCount": 1371,
         "type": "git",
         "url": "https://gitlab.gnome.org/Henry-Hiles/stevia"
       },
       "original": {
-        "ref": "quad/mobile",
+        "ref": "optional-device-state",
         "type": "git",
         "url": "https://gitlab.gnome.org/Henry-Hiles/stevia"
       }

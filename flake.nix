@@ -21,7 +21,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     stevia-mobile = {
-      url = "git+https://gitlab.gnome.org/Henry-Hiles/stevia?ref=quad/mobile";
+      url = "git+https://gitlab.gnome.org/Henry-Hiles/stevia?ref=optional-device-state";
       flake = false;
     };
     libfprint-goodixqsee = {
