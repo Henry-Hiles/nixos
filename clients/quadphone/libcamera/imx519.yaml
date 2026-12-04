@@ -12,6 +12,19 @@ algorithms:
       blackLevel: 4096
   - Af:
   - Awb:
+      algorithm: "bayes"
+      AwbMode:
+        Auto:
+          lo: 2800
+          hi: 7900
+      # One prior for all light levels, as the soft ISP has no lux estimate:
+      # prefer indoor to daylight light over strong tungsten correction
+      priors:
+        - lux: 0
+          ct: [ 2800, 3300, 4000, 5000, 6500, 7900 ]
+          probability: [ 0.3, 0.7, 1.0, 1.0, 0.8, 0.3 ]
+      transversePos: 0.02027
+      transverseNeg: 0.01935
       colourGains:
         - ct: 2890
           gains: [ 1.3646, 2.6781 ]
@@ -50,9 +63,10 @@ algorithms:
                  -0.22182, 1.77684, -0.55502,
                  -0.07403, -0.55336, 1.62739 ]
   - Adjust:
-      # Without contrast the pure 2.2 gamma lifts the shadows
+      # Without contrast the pure 2.2 gamma lifts the shadows. The CCM
+      # already saturates, so only a little more
       contrast: 1.25
-      saturation: 1.25
+      saturation: 1.1
   - Agc:
       # The default of 0.16 looks dim, and contrast darkens the midtones
       relativeLuminanceTarget: 0.28
