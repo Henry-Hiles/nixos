@@ -23,8 +23,10 @@ algorithms:
         - lux: 0
           ct: [ 2800, 3300, 4000, 5000, 6500, 7900 ]
           probability: [ 0.3, 0.7, 1.0, 1.0, 0.8, 0.3 ]
-      transversePos: 0.02027
-      transverseNeg: 0.01935
+      # Wider than the Pi's 0.02, as grey on this module sits about 0.04 off
+      # the Pi module's curve, which left a green tint
+      transversePos: 0.06
+      transverseNeg: 0.06
       colourGains:
         - ct: 2890
           gains: [ 1.3646, 2.6781 ]

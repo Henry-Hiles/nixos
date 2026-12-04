@@ -31,6 +31,7 @@ let
       ./0015-libcamera-shaders-bayer_1x_packed-Add-a-chroma-denoi.patch
       ./0016-ipa-softisp-adjust-Read-the-defaults-from-the-tuning.patch
       ./0017-libcamera-software_isp-Use-a-noise-thresholded-gradi.patch
+      ./0019-libcamera-software_isp-Make-autofocus-work-on-scenes.patch
     ];
 
     postInstall = (old.postInstall or "") + ''
