@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   series =
     id: hash:
@@ -53,4 +53,19 @@ in
       };
     }
   ];
+
+  services.pipewire.wireplumber.extraConfig."53-camera-names"."monitor.libcamera.rules" =
+    lib.mapAttrsToList
+      (camera: props: {
+        matches = [ { "node.name" = "libcamera_input._base_soc_0_cci_ac4a000_${camera}"; } ];
+        actions.update-props = props;
+      })
+      {
+        "i2c-bus_0_camera_1a" = {
+          "node.description" = "Primary Back Camera";
+          "priority.session" = 850;
+        };
+        "i2c-bus_1_camera_10"."node.description" = "Secondary Back Camera";
+        "i2c-bus_0_camera_10"."node.description" = "Front Camera";
+      };
 }
