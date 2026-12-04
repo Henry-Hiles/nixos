@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: CC0-1.0
+# uncalibrated.yaml with autofocus enabled, for the sensors with a focus lens
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+  - Af:
+  - Awb:
+  - Adjust:
+  - Agc:
+...
