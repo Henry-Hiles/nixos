@@ -101,6 +101,12 @@ in
       patch = ./goodix-fp-spi-touch-area.patch;
     }
     {
+      # The touchscreen, as a wakeup source, keeps its power over suspend, so
+      # a finger on the sensor can wake the phone to unlock it
+      name = "rmi4-i2c-wake-power";
+      patch = ./rmi4-i2c-wake-power.patch;
+    }
+    {
       # FOD high-brightness mode: a write-only "fod_hbm" sysfs attr on the
       # DSI panel. The driver doesn't use it, as green at the normal maximum
       # brightness reads fine indoors; it's here to try in bright light.
@@ -236,6 +242,11 @@ in
         /* The touchscreen on the same panel, which tells a finger on the sensor */
         &rmi4_f12 {
           panel = <&display_panel>;
+        };
+
+        /* It can wake the phone, for a finger on the sensor while suspended */
+        &{/soc@0/geniqup@ac0000/i2c@a90000/synaptics-rmi4-i2c@20} {
+          wakeup-source;
         };
       '';
     }
