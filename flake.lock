@@ -820,10 +820,10 @@
     "libfprint-goodixqsee": {
       "flake": false,
       "locked": {
-        "lastModified": 1796344670,
-        "narHash": "sha256-CZbAgpfMLoZFk8ZJBJ82cRKy8RuiNvcrtfYEY7NHQzk=",
+        "lastModified": 1796345710,
+        "narHash": "sha256-LAfbjd4h+2CJwU8Bip8yeKhfPZP+1FMiklfbL/HCq+A=",
         "ref": "goodixqsee",
-        "rev": "8223ff11f431d1bdb42c93845b1a44f3c71c1597",
+        "rev": "1642adab18c4fd169876aaa9a6b875cf790c1940",
         "revCount": 2066,
         "type": "git",
         "url": "https://gitlab.freedesktop.org/Henry-Hiles/libfprint"
