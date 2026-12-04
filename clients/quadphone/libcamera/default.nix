@@ -1,16 +1,29 @@
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 let
+  series =
+    id: hash:
+    pkgs.fetchpatch {
+      name = "libcamera-${toString id}.patch";
+      url = "https://patchwork.libcamera.org/patch/${toString id}/mbox/";
+      inherit hash;
+    };
+
   # Software ISP autofocus: Milan Zamazal's "Autofocus basics for software ISP"
-  # v3 (patchwork series 6375) rebased onto 0.8.0, plus focus statistics and
-  # scaling the search to the lens range
+  # v3 (patchwork series 6375), with 7/8 rebased onto 0.8.0, plus focus
+  # statistics and scaling the search to the lens range
   patched = pkgs.libcamera.overrideAttrs (old: {
-    patches =
-      (old.patches or [ ])
-      ++ map (name: ./${name}) (
-        lib.sort lib.lessThan (
-          lib.filter (lib.hasSuffix ".patch") (builtins.attrNames (builtins.readDir ./.))
-        )
-      );
+    patches = (old.patches or [ ]) ++ [
+      (series 29049 "sha256-v/aEN3SgLQIXgTZ8BAVXIaF7bJfXd7ZbKpg+p75jAHY=")
+      (series 29050 "sha256-VHx9TXYYCj8AvjImhgCYa0IskCMwJClXRb3r2wlzhDQ=")
+      (series 29051 "sha256-V6Ay34kRrYgYo/q3YTUttPOUn2yV031jj7P8OgmIZlU=")
+      (series 29052 "sha256-ygl4bcdg7/69YZqjGhG0LQiuN6PpooKQGm5BT9AJNn8=")
+      (series 29053 "sha256-c911ApKk4GHwXktIFaMBxgc3QL+t3DL2+po+DKvXhJw=")
+      (series 29054 "sha256-PDZbbd2SgboPDiYgfQwB54Q2a7gn/NHN8hO0a3A5/Hg=")
+      ./0007-libcamera-software_isp-Add-autofocus-controls.patch
+      (series 29056 "sha256-owwr74BgRNx+LJD4XnsWOoU9L4QuIPl8nIIhdEbID84=")
+      ./0009-libcamera-software_isp-Compute-autofocus-sharpness.patch
+      ./0010-ipa-libipa-af-Scale-the-focus-search-to-the-lens-ran.patch
+    ];
 
     postInstall = (old.postInstall or "") + ''
       for sensor in imx519 imx376; do

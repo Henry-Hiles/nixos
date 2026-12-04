@@ -77,19 +77,26 @@ in
   boot.kernelPatches = [
     {
       # QSEECOM trusted apps through the TEE subsystem: app loading and
-      # listener services. wrobelda/linux qcom-qseecom-tee @ 4855f9e2f0a1,
-      # diffed against v7.1
+      # listener services. wrobelda/linux qcom-qseecom-tee's 45 commits on v7.1
       name = "tee-qseecom";
-      patch = ./qseecom-tee.patch;
+      patch = pkgs.fetchpatch {
+        name = "tee-qseecom.patch";
+        url = "https://github.com/wrobelda/linux/compare/8cd9520d35a6c38db6567e97dd93b1f11f185dc6...4855f9e2f0a1e44e32404c7c4ce56e5052fd04ce.diff";
+        hash = "sha256-YpTNsuKKTLilAH+EtcpLgAK1z9fSDhMAayXheYf93Yo=";
+      };
       structuredExtraConfig = with lib.kernel; {
         TEE_QSEECOM = module;
       };
     }
     {
       # Sensor power, reset and finger interrupt; the TA owns the SPI bus.
-      # wrobelda/linux goodix-fp-spi @ 83178d7245d1, diffed against v7.1
+      # wrobelda/linux goodix-fp-spi's 4 commits on v7.1
       name = "goodix-fp-spi";
-      patch = ./goodix-fp-spi.patch;
+      patch = pkgs.fetchpatch {
+        name = "goodix-fp-spi.patch";
+        url = "https://github.com/wrobelda/linux/compare/8cd9520d35a6c38db6567e97dd93b1f11f185dc6...83178d7245d1a06e01f7202225037d5644f29041.diff";
+        hash = "sha256-7IIrxqC8k0bKDSMUEl8lmB7RNhsN8zcCjCkG8avlQBQ=";
+      };
       structuredExtraConfig = with lib.kernel; {
         INPUT_GOODIX_FP_SPI = module;
       };
