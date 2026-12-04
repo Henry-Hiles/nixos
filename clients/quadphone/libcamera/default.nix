@@ -10,8 +10,8 @@ let
 
   # Software ISP autofocus: Milan Zamazal's "Autofocus basics for software ISP"
   # v3 (patchwork series 6375), with 7/8 rebased onto 0.8.0, plus focus
-  # statistics, scaling the search to the lens range and not drifting past
-  # the focus peak
+  # statistics (centre of the frame), scaling the search to the lens range,
+  # not drifting past the focus peak and not ending a scan on one noisy sample
   patched = pkgs.libcamera.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       (series 29049 "sha256-v/aEN3SgLQIXgTZ8BAVXIaF7bJfXd7ZbKpg+p75jAHY=")
@@ -25,6 +25,8 @@ let
       ./0009-libcamera-software_isp-Compute-autofocus-sharpness.patch
       ./0010-ipa-libipa-af-Scale-the-focus-search-to-the-lens-ran.patch
       ./0011-ipa-libipa-af-Don-t-drift-past-the-focus-peak.patch
+      ./0012-libcamera-software_isp-Measure-autofocus-sharpness-i.patch
+      ./0013-ipa-libipa-af-Don-t-end-a-scan-on-a-single-drop.patch
     ];
 
     postInstall = (old.postInstall or "") + ''

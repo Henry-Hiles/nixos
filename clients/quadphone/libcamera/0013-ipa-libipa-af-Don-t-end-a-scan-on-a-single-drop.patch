@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 12:46:48 -0500
+Subject: [PATCH 13/13] ipa: libipa: af: Don't end a scan on a single drop
+
+A scan ends as soon as one variance sample falls more than 10% below the
+maximum. A single sample can be off from the camera moving or an
+exposure change, which ends the fine scan after its first step, as
+seen here:
+
+  Previous step is 570 Current step is 572   Focus stats: 317.629
+  Previous step is 572 Current step is 574   Focus stats: 284.097
+  (back at 572)                              Focus stats: 303.808, 319.663
+
+A 2 step lens move can't change the sharpness by 11%.
+
+End a scan only after two drops in a row.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/ipa/libipa/af.cpp | 18 +++++++++++++++++-
+ src/ipa/libipa/af.h   |  2 ++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/src/ipa/libipa/af.cpp b/src/ipa/libipa/af.cpp
+index 4d3e85b..220eab6 100644
+--- a/src/ipa/libipa/af.cpp
++++ b/src/ipa/libipa/af.cpp
+@@ -62,9 +62,12 @@ static constexpr uint32_t kIgnoreFrame = 10;
+ /* Fine scan range 0 < kFineRange < 1 */
+ static constexpr double kFineRange = 0.05;
+ 
++/* Steps in a row the variance must drop for, to end a scan. */
++static constexpr uint32_t kScanDrops = 2;
++
+ AfAlgorithm::AfAlgorithm()
+ 	: focus_(0), bestFocus_(0), currentVariance_(0.0), previousVariance_(0.0),
+-	  coarseStep_(kCoarseSearchStep), fineStep_(kFineSearchStep),
++	  coarseStep_(kCoarseSearchStep), fineStep_(kFineSearchStep), drops_(0),
+ 	  coarseCompleted_(false), fineCompleted_(false)
+ {
+ }
+@@ -138,6 +141,7 @@ void AfAlgorithm::afReset(af::ActiveState &state)
+ 	state.stable = false;
+ 	ignoreCounter_ = kIgnoreFrame;
+ 	previousVariance_ = 0.0;
++	drops_ = 0;
+ 	coarseCompleted_ = false;
+ 	fineCompleted_ = false;
+ 	maxStep_ = initMaxStep_;
+@@ -158,6 +162,7 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
+ {
+ 	if (focus_ > maxStep_) {
+ 		/* If reach the max step, move lens to the position. */
++		drops_ = 0;
+ 		state.focus = bestFocus_;
+ 		return true;
+ 	} else {
+@@ -181,6 +186,15 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
+ 				bestFocus_ = focus_;
+ 				state.maxVariance = currentVariance_;
+ 			}
++			drops_ = 0;
++			focus_ += min_step;
++			state.focus = focus_;
++		} else if (++drops_ < kScanDrops) {
++			/*
++			 * A single drop can be noise, such as the camera moving
++			 * or an exposure change, which would end the scan early.
++			 * Keep scanning to see whether it lasts.
++			 */
+ 			focus_ += min_step;
+ 			state.focus = focus_;
+ 		} else {
+@@ -190,6 +204,7 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
+ 			 * variance is found. Set focus step to previous good one
+ 			 * then return immediately.
+ 			 */
++			drops_ = 0;
+ 			state.focus = bestFocus_;
+ 			return true;
+ 		}
+@@ -283,6 +298,7 @@ void AfAlgorithm::configure(af::ActiveState &state, const ControlInfoMap &lensCo
+ 			state.focus = static_cast<uint32_t>(focusInfo.def().get<int32_t>());
+ 	}
+ 
++	drops_ = 0;
+ 	maxStep_ = initMaxStep_;
+ 
+ 	/*
+diff --git a/src/ipa/libipa/af.h b/src/ipa/libipa/af.h
+index 4b77621..2c649e1 100644
+--- a/src/ipa/libipa/af.h
++++ b/src/ipa/libipa/af.h
+@@ -71,6 +71,8 @@ private:
+ 	/* Coarse and fine search steps, scaled to the lens range. */
+ 	uint32_t coarseStep_;
+ 	uint32_t fineStep_;
++	/* Consecutive scan steps below the variance tolerance. */
++	uint32_t drops_;
+ 	/* If the coarse scan completes, it is set to true. */
+ 	bool coarseCompleted_;
+ 	/* If the fine scan completes, it is set to true. */
+-- 
+2.56.1
+
