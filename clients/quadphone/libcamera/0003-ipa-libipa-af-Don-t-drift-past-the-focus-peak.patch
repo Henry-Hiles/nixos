@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 11:35:48 -0500
-Subject: [PATCH] ipa: libipa: af: Don't drift past the focus peak
+Subject: [PATCH 3/4] ipa: libipa: af: Don't drift past the focus peak
 
 The scan keeps stepping while the variance is within 10% of the
 maximum, to ride over noise, but it also takes every such step as the
@@ -18,7 +18,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  1 file changed, 10 insertions(+), 5 deletions(-)
 
 diff --git a/src/ipa/libipa/af.cpp b/src/ipa/libipa/af.cpp
-index 22a10c3..4d3e85b 100644
+index 22a10c3e..4d3e85bf 100644
 --- a/src/ipa/libipa/af.cpp
 +++ b/src/ipa/libipa/af.cpp
 @@ -170,14 +170,19 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
@@ -46,6 +46,3 @@ index 22a10c3..4d3e85b 100644
  		} else {
  			/*
  			 * Negative derivative:
--- 
-2.56.1
-

@@ -18,7 +18,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  2 files changed, 18 insertions(+), 7 deletions(-)
 
 diff --git a/src/ipa/softisp/algorithms/adjust.cpp b/src/ipa/softisp/algorithms/adjust.cpp
-index 56e2cf0..6fba06a 100644
+index 56e2cf0e..6fba06ae 100644
 --- a/src/ipa/softisp/algorithms/adjust.cpp
 +++ b/src/ipa/softisp/algorithms/adjust.cpp
 @@ -24,24 +24,28 @@ constexpr float kDefaultSaturation = 1.0f;
@@ -58,7 +58,7 @@ index 56e2cf0..6fba06a 100644
  	return 0;
  }
 diff --git a/src/ipa/softisp/algorithms/adjust.h b/src/ipa/softisp/algorithms/adjust.h
-index 1acf7cd..4d46186 100644
+index 1acf7cdf..4d46186f 100644
 --- a/src/ipa/softisp/algorithms/adjust.h
 +++ b/src/ipa/softisp/algorithms/adjust.h
 @@ -7,6 +7,8 @@
@@ -82,6 +82,3 @@ index 1acf7cd..4d46186 100644
  };
  
  } /* namespace ipa::softisp::algorithms */
--- 
-2.56.1
-

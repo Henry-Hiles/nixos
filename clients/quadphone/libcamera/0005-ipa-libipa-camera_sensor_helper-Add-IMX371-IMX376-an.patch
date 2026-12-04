@@ -1,0 +1,71 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 15:14:37 -0500
+Subject: [PATCH] ipa: libipa: camera_sensor_helper: Add IMX371, IMX376 and
+ IMX519
+
+Without a helper the software ISP falls back to AgcMSV, which treats
+the gain code as the gain. These sensors use the usual Sony
+c / (c - code) analogue gain, so the image stays dark while the code
+ramps up a few steps per frame and the gain barely moves.
+
+The IMX519 uses 1024 / (1024 - code), as in the Raspberry Pi IMX519
+helper, with an exposure margin of 32 lines, as in its driver. The
+IMX371 and IMX376 have a maximum gain code of 480 like the IMX258,
+which fits 512 / (512 - code) for a 16x maximum gain, and an exposure
+margin of 10 lines in their drivers. All three have a black level of 64
+at 10 bits.
+
+Tested on a OnePlus 6T, which has all three sensors.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/ipa/libipa/camera_sensor_helper.cpp | 28 +++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
+index c5c8a447..1f6401f6 100644
+--- a/src/ipa/libipa/camera_sensor_helper.cpp
++++ b/src/ipa/libipa/camera_sensor_helper.cpp
+@@ -666,6 +666,22 @@ public:
+ };
+ REGISTER_CAMERA_SENSOR_HELPER(CameraSensorHelperImx355, "imx355")
+ 
++/*
++ * Reusing CameraSensorHelperImx371 for the IMX376, which has the same gain
++ * code range.
++ */
++class CameraSensorHelperImx371 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperImx371()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 0, 512, -1, 512 };
++		exposureMargin_ = 10;
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER(CameraSensorHelperImx371, "imx371", "imx376")
++
+ class CameraSensorHelperImx415 : public CameraSensorHelper
+ {
+ public:
+@@ -702,6 +718,18 @@ public:
+ };
+ REGISTER_CAMERA_SENSOR_HELPER(CameraSensorHelperImx477, "imx477")
+ 
++class CameraSensorHelperImx519 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperImx519()
++	{
++		blackLevel_ = 4096;
++		gain_ = AnalogueGainLinear{ 0, 1024, -1, 1024 };
++		exposureMargin_ = 32;
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER(CameraSensorHelperImx519, "imx519")
++
+ /*
+  * Reusing CameraSensorHelperImx585 for multiple sensors, for convenience.
+  * They may need to be split apart if any differences are found later.
