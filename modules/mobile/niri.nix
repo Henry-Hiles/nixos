@@ -16,8 +16,8 @@ let
   swayosd-client = lib.getExe' pkgs.swayosd "swayosd-client";
 
   stevia = pkgs.stevia.overrideAttrs (old: {
-    version = "quad-mobile-${inputs.stevia-mobile.shortRev}";
-    src = inputs.stevia-mobile;
+    version = "quad-mobile-${inputs.stevia.shortRev}";
+    src = inputs.stevia;
   });
 
   hypridleConfig = pkgs.writeText "hypridle.conf" ''

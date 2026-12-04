@@ -20,8 +20,9 @@
       url = "github:Henry-Hiles/niri/quad/mobile";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    stevia-mobile = {
-      url = "git+https://gitlab.gnome.org/Henry-Hiles/stevia?ref=optional-device-state";
+    # Drop after next stevia release is in nixpkgs
+    stevia = {
+      url = "git+https://gitlab.gnome.org/World/Phosh/stevia";
       flake = false;
     };
     libfprint-goodixqsee = {

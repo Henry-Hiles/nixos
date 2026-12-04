@@ -1257,7 +1257,7 @@
         "run0-sudo-shim": "run0-sudo-shim",
         "sable": "sable",
         "sable-next": "sable-next",
-        "stevia-mobile": "stevia-mobile",
+        "stevia": "stevia",
         "stylix": "stylix",
         "wrapper-manager": "wrapper-manager"
       }
@@ -1380,21 +1380,20 @@
         "url": "https://git.sable.moe/SableClient/sable-next"
       }
     },
-    "stevia-mobile": {
+    "stevia": {
       "flake": false,
       "locked": {
-        "lastModified": 1796336476,
-        "narHash": "sha256-kp9ZQ6AuepgTnBq2gA542itv9s+UD6Zul+U+recx8yc=",
-        "ref": "optional-device-state",
-        "rev": "fc40feff5b2aba00770bb401a55bd7bc69ba84d0",
-        "revCount": 1371,
+        "lastModified": 1796370806,
+        "narHash": "sha256-7gjcHMsh732DDI5QRgyqCuzKiw27DP+JPd5hmFbpRUM=",
+        "ref": "refs/heads/main",
+        "rev": "22f8c670d7ad00f838616199bd44ebc11630fe23",
+        "revCount": 1374,
         "type": "git",
-        "url": "https://gitlab.gnome.org/Henry-Hiles/stevia"
+        "url": "https://gitlab.gnome.org/World/Phosh/stevia"
       },
       "original": {
-        "ref": "optional-device-state",
         "type": "git",
-        "url": "https://gitlab.gnome.org/Henry-Hiles/stevia"
+        "url": "https://gitlab.gnome.org/World/Phosh/stevia"
       }
     },
     "stylix": {
