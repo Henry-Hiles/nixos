@@ -1216,11 +1216,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796351747,
-        "narHash": "sha256-oPPsnoWBJKImnWsZQSKwhJxyGVpyhcj3MnDee3j5Evg=",
+        "lastModified": 1796398651,
+        "narHash": "sha256-oLcPYwAChmL53t+FBCNJ78PE4DdOImSlLCmFdqxgbr8=",
         "ref": "refs/heads/main",
-        "rev": "dfd9627f1e6562167baee21f2640ddb45b9c6587",
-        "revCount": 22,
+        "rev": "ce5307a658a2cce5c1db7339b2a8a81675a1f077",
+        "revCount": 23,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
