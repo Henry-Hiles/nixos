@@ -27,12 +27,15 @@ let
       ./0011-ipa-libipa-af-Don-t-drift-past-the-focus-peak.patch
       ./0012-libcamera-software_isp-Measure-autofocus-sharpness-i.patch
       ./0013-ipa-libipa-af-Don-t-end-a-scan-on-a-single-drop.patch
+      ./0014-ipa-libipa-camera_sensor_helper-Add-IMX371-IMX376-an.patch
+      ./0015-libcamera-shaders-bayer_1x_packed-Add-a-chroma-denoi.patch
+      ./0016-ipa-softisp-adjust-Read-the-defaults-from-the-tuning.patch
+      ./0017-libcamera-software_isp-Use-a-noise-thresholded-gradi.patch
     ];
 
     postInstall = (old.postInstall or "") + ''
-      for sensor in imx519 imx376; do
-        install -Dm644 ${./af.yaml} $out/share/libcamera/ipa/softisp/$sensor.yaml
-      done
+      install -Dm644 ${./imx519.yaml} $out/share/libcamera/ipa/softisp/imx519.yaml
+      install -Dm644 ${./af.yaml} $out/share/libcamera/ipa/softisp/imx376.yaml
     '';
   });
 in

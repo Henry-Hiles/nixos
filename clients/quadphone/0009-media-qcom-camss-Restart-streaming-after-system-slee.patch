@@ -1,0 +1,413 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 15:11:00 -0500
+Subject: [PATCH] media: qcom: camss: Restart streaming after system sleep
+
+The system sleep callbacks force the device into runtime suspend and
+back, but the CSIPHY, CSID and VFE registers are lost over system
+sleep, so a stream running across it never delivers another frame and
+userspace has to stop and restart it.
+
+Stop running streams in .prepare, while the sensors can still be
+reached, and restart them in .complete, once every device has resumed.
+The buffers the VFE held are put back at the head of its pending queue
+instead of being returned, so streaming carries on with the same
+buffers as if nothing happened. This is done for the VFEs using
+vfe_queue_buffer_v2(), the others keep the current behaviour.
+
+Move the walk along the pipeline to start or stop the subdevs into a
+helper shared by the vb2 ops and the new suspend and resume functions.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ .../media/platform/qcom/camss/camss-vfe-17x.c |   1 +
+ .../media/platform/qcom/camss/camss-vfe-340.c |   1 +
+ .../media/platform/qcom/camss/camss-vfe-480.c |   1 +
+ .../media/platform/qcom/camss/camss-vfe-680.c |   1 +
+ .../platform/qcom/camss/camss-vfe-gen3.c      |   1 +
+ drivers/media/platform/qcom/camss/camss-vfe.c |  28 ++++
+ drivers/media/platform/qcom/camss/camss-vfe.h |   2 +
+ .../media/platform/qcom/camss/camss-video.c   | 136 +++++++++++++-----
+ .../media/platform/qcom/camss/camss-video.h   |   6 +
+ drivers/media/platform/qcom/camss/camss.c     |  44 ++++++
+ 10 files changed, 182 insertions(+), 39 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-17x.c b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
+index 62c240535..dade85750 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe-17x.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-17x.c
+@@ -527,6 +527,7 @@ static const struct vfe_isr_ops vfe_isr_ops_170 = {
+ static const struct camss_video_ops vfe_video_ops_170 = {
+ 	.queue_buffer = vfe_queue_buffer_v2,
+ 	.flush_buffers = vfe_flush_buffers,
++	.requeue_buffers = vfe_requeue_buffers,
+ };
+ 
+ static void vfe_subdev_init(struct device *dev, struct vfe_device *vfe)
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-340.c b/drivers/media/platform/qcom/camss/camss-vfe-340.c
+index 2526d5686..056c31272 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe-340.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-340.c
+@@ -347,6 +347,7 @@ static void vfe_wm_stop(struct vfe_device *vfe, u8 wm)
+ static const struct camss_video_ops vfe_video_ops_520 = {
+ 	.queue_buffer = vfe_queue_buffer_v2,
+ 	.flush_buffers = vfe_flush_buffers,
++	.requeue_buffers = vfe_requeue_buffers,
+ };
+ 
+ static void vfe_subdev_init(struct device *dev, struct vfe_device *vfe)
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-480.c b/drivers/media/platform/qcom/camss/camss-vfe-480.c
+index d73f733fd..10cb4bc50 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe-480.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-480.c
+@@ -255,6 +255,7 @@ static void vfe_isr_reg_update(struct vfe_device *vfe, enum vfe_line_id line_id)
+ static const struct camss_video_ops vfe_video_ops_480 = {
+ 	.queue_buffer = vfe_queue_buffer_v2,
+ 	.flush_buffers = vfe_flush_buffers,
++	.requeue_buffers = vfe_requeue_buffers,
+ };
+ 
+ static void vfe_subdev_init(struct device *dev, struct vfe_device *vfe)
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-680.c b/drivers/media/platform/qcom/camss/camss-vfe-680.c
+index 99036e7c1..125398835 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe-680.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-680.c
+@@ -203,6 +203,7 @@ static void vfe_wm_stop(struct vfe_device *vfe, u8 rdi)
+ static const struct camss_video_ops vfe_video_ops_680 = {
+ 	.queue_buffer = vfe_queue_buffer_v2,
+ 	.flush_buffers = vfe_flush_buffers,
++	.requeue_buffers = vfe_requeue_buffers,
+ };
+ 
+ static void vfe_subdev_init(struct device *dev, struct vfe_device *vfe)
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-gen3.c b/drivers/media/platform/qcom/camss/camss-vfe-gen3.c
+index 22579617d..db71a4f17 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-gen3.c
+@@ -150,6 +150,7 @@ static inline void vfe_reg_update_clear(struct vfe_device *vfe,
+ static const struct camss_video_ops vfe_video_ops_gen3 = {
+ 	.queue_buffer = vfe_queue_buffer_v2,
+ 	.flush_buffers = vfe_flush_buffers,
++	.requeue_buffers = vfe_requeue_buffers,
+ };
+ 
+ static void vfe_subdev_init(struct device *dev, struct vfe_device *vfe)
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
+index ad09593f5..b89c8a4e5 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe.c
+@@ -1163,6 +1163,34 @@ void vfe_put(struct vfe_device *vfe)
+ 	mutex_unlock(&vfe->power_lock);
+ }
+ 
++/*
++ * vfe_requeue_buffers - Take back the buffers given to the hardware
++ * @vid: Video device structure
++ *
++ * Put the buffers given to the hardware back at the head of the pending
++ * queue, oldest first, so that enabling the output again hands them to the
++ * hardware in the same order. The output must be disabled.
++ */
++void vfe_requeue_buffers(struct camss_video *vid)
++{
++	struct vfe_line *line = container_of(vid, struct vfe_line, video_out);
++	struct vfe_device *vfe = to_vfe(line);
++	struct vfe_output *output = &line->output;
++	unsigned long flags;
++	int i;
++
++	spin_lock_irqsave(&vfe->output_lock, flags);
++
++	for (i = ARRAY_SIZE(output->buf) - 1; i >= 0; i--) {
++		if (output->buf[i]) {
++			list_add(&output->buf[i]->queue, &output->pending_bufs);
++			output->buf[i] = NULL;
++		}
++	}
++
++	spin_unlock_irqrestore(&vfe->output_lock, flags);
++}
++
+ /*
+  * vfe_flush_buffers - Return all vb2 buffers
+  * @vid: Video device structure
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe.h b/drivers/media/platform/qcom/camss/camss-vfe.h
+index ae9dad353..befff1f82 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe.h
++++ b/drivers/media/platform/qcom/camss/camss-vfe.h
+@@ -194,6 +194,8 @@ struct camss_buffer *vfe_buf_get_pending(struct vfe_output *output);
+ 
+ int vfe_flush_buffers(struct camss_video *vid, enum vb2_buffer_state state);
+ 
++void vfe_requeue_buffers(struct camss_video *vid);
++
+ /*
+  * vfe_isr_comp_done - Process composite image done interrupt
+  * @vfe: VFE Device
+diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
+index 0852eb6f1..c2520f466 100644
+--- a/drivers/media/platform/qcom/camss/camss-video.c
++++ b/drivers/media/platform/qcom/camss/camss-video.c
+@@ -249,26 +249,16 @@ static int video_prepare_streaming(struct vb2_queue *q)
+ 	return ret;
+ }
+ 
+-static int video_start_streaming(struct vb2_queue *q, unsigned int count)
++/*
++ * Start or stop streaming on the subdevs from the video node to the sensor.
++ */
++static int video_pipeline_s_stream(struct camss_video *video, int enable)
+ {
+-	struct camss_video *video = vb2_get_drv_priv(q);
+-	struct video_device *vdev = &video->vdev;
+-	struct media_entity *entity;
++	struct media_entity *entity = &video->vdev.entity;
+ 	struct media_pad *pad;
+ 	struct v4l2_subdev *subdev;
+ 	int ret;
+ 
+-	ret = video_device_pipeline_alloc_start(vdev);
+-	if (ret < 0) {
+-		dev_err(video->camss->dev, "Failed to start media pipeline: %d\n", ret);
+-		goto flush_buffers;
+-	}
+-
+-	ret = video_check_format(video);
+-	if (ret < 0)
+-		goto error;
+-
+-	entity = &vdev->entity;
+ 	while (1) {
+ 		pad = &entity->pads[0];
+ 		if (!(pad->flags & MEDIA_PAD_FL_SINK))
+@@ -281,11 +271,40 @@ static int video_start_streaming(struct vb2_queue *q, unsigned int count)
+ 		entity = pad->entity;
+ 		subdev = media_entity_to_v4l2_subdev(entity);
+ 
+-		ret = v4l2_subdev_call(subdev, video, s_stream, 1);
+-		if (ret < 0 && ret != -ENOIOCTLCMD)
+-			goto error;
++		ret = v4l2_subdev_call(subdev, video, s_stream, enable);
++		if (enable && ret < 0 && ret != -ENOIOCTLCMD)
++			return ret;
++
++		if (!enable && ret) {
++			dev_err(video->camss->dev,
++				"Video pipeline stop failed: %d\n", ret);
++			return ret;
++		}
++	}
++
++	return 0;
++}
++
++static int video_start_streaming(struct vb2_queue *q, unsigned int count)
++{
++	struct camss_video *video = vb2_get_drv_priv(q);
++	struct video_device *vdev = &video->vdev;
++	int ret;
++
++	ret = video_device_pipeline_alloc_start(vdev);
++	if (ret < 0) {
++		dev_err(video->camss->dev, "Failed to start media pipeline: %d\n", ret);
++		goto flush_buffers;
+ 	}
+ 
++	ret = video_check_format(video);
++	if (ret < 0)
++		goto error;
++
++	ret = video_pipeline_s_stream(video, 1);
++	if (ret < 0)
++		goto error;
++
+ 	return 0;
+ 
+ error:
+@@ -301,35 +320,74 @@ static void video_stop_streaming(struct vb2_queue *q)
+ {
+ 	struct camss_video *video = vb2_get_drv_priv(q);
+ 	struct video_device *vdev = &video->vdev;
+-	struct media_entity *entity;
+-	struct media_pad *pad;
+-	struct v4l2_subdev *subdev;
+-	int ret;
+ 
+-	entity = &vdev->entity;
+-	while (1) {
+-		pad = &entity->pads[0];
+-		if (!(pad->flags & MEDIA_PAD_FL_SINK))
+-			break;
++	video->suspended = false;
+ 
+-		pad = media_pad_remote_pad_first(pad);
+-		if (!pad || !is_media_entity_v4l2_subdev(pad->entity))
+-			break;
++	if (video_pipeline_s_stream(video, 0))
++		return;
+ 
+-		entity = pad->entity;
+-		subdev = media_entity_to_v4l2_subdev(entity);
++	video_device_pipeline_stop(vdev);
++
++	video->ops->flush_buffers(video, VB2_BUF_STATE_ERROR);
++}
++
++/**
++ * msm_video_suspend - Stop streaming for system sleep
++ * @video: Video device structure
++ *
++ * The hardware loses its state over system sleep, so stop the pipeline, but
++ * keep the buffers the hardware held instead of returning them, for
++ * msm_video_resume() to restart streaming with.
++ *
++ * Return 0 on success or a negative error code otherwise
++ */
++int msm_video_suspend(struct camss_video *video)
++{
++	int ret = 0;
++
++	if (!video->ops->requeue_buffers)
++		return 0;
++
++	mutex_lock(&video->q_lock);
++
++	if (!vb2_is_streaming(&video->vb2_q))
++		goto unlock;
++
++	ret = video_pipeline_s_stream(video, 0);
++	if (ret)
++		goto unlock;
++
++	video->ops->requeue_buffers(video);
++	video->suspended = true;
++
++unlock:
++	mutex_unlock(&video->q_lock);
++
++	return ret;
++}
++
++/**
++ * msm_video_resume - Restart streaming stopped by msm_video_suspend()
++ * @video: Video device structure
++ */
++void msm_video_resume(struct camss_video *video)
++{
++	int ret;
++
++	mutex_lock(&video->q_lock);
+ 
+-		ret = v4l2_subdev_call(subdev, video, s_stream, 0);
++	if (video->suspended) {
++		video->suspended = false;
+ 
+-		if (ret) {
+-			dev_err(video->camss->dev, "Video pipeline stop failed: %d\n", ret);
+-			return;
++		ret = video_pipeline_s_stream(video, 1);
++		if (ret < 0) {
++			dev_err(video->camss->dev,
++				"Failed to restart streaming: %d\n", ret);
++			vb2_queue_error(&video->vb2_q);
+ 		}
+ 	}
+ 
+-	video_device_pipeline_stop(vdev);
+-
+-	video->ops->flush_buffers(video, VB2_BUF_STATE_ERROR);
++	mutex_unlock(&video->q_lock);
+ }
+ 
+ static void video_unprepare_streaming(struct vb2_queue *q)
+diff --git a/drivers/media/platform/qcom/camss/camss-video.h b/drivers/media/platform/qcom/camss/camss-video.h
+index d3e56e240..4f30834d7 100644
+--- a/drivers/media/platform/qcom/camss/camss-video.h
++++ b/drivers/media/platform/qcom/camss/camss-video.h
+@@ -31,6 +31,7 @@ struct camss_video_ops {
+ 	int (*queue_buffer)(struct camss_video *vid, struct camss_buffer *buf);
+ 	int (*flush_buffers)(struct camss_video *vid,
+ 			     enum vb2_buffer_state state);
++	void (*requeue_buffers)(struct camss_video *vid);
+ };
+ 
+ struct camss_video {
+@@ -48,6 +49,7 @@ struct camss_video {
+ 	unsigned int line_based;
+ 	const struct camss_format_info *formats;
+ 	unsigned int nformats;
++	bool suspended;
+ };
+ 
+ int msm_video_register(struct camss_video *video, struct v4l2_device *v4l2_dev,
+@@ -55,4 +57,8 @@ int msm_video_register(struct camss_video *video, struct v4l2_device *v4l2_dev,
+ 
+ void msm_video_unregister(struct camss_video *video);
+ 
++int msm_video_suspend(struct camss_video *video);
++
++void msm_video_resume(struct camss_video *video);
++
+ #endif /* QC_MSM_CAMSS_VIDEO_H */
+diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
+index 2a954baf7..906e3f322 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -5888,10 +5888,54 @@ static int __maybe_unused camss_runtime_resume(struct device *dev)
+ 	return 0;
+ }
+ 
++/*
++ * The hardware loses its state over system sleep, so a stream running across
++ * it would never deliver another frame. Stop the streams before any device
++ * suspends, while the sensors can still be reached, and restart them once
++ * every device has resumed.
++ */
++static void __maybe_unused camss_pm_complete(struct device *dev)
++{
++	struct camss *camss = dev_get_drvdata(dev);
++	unsigned int i, j;
++
++	for (i = 0; i < camss->res->vfe_num; i++) {
++		struct vfe_device *vfe = &camss->vfe[i];
++
++		for (j = 0; j < vfe->res->line_num; j++)
++			msm_video_resume(&vfe->line[j].video_out);
++	}
++}
++
++static int __maybe_unused camss_pm_prepare(struct device *dev)
++{
++	struct camss *camss = dev_get_drvdata(dev);
++	unsigned int i, j;
++	int ret;
++
++	for (i = 0; i < camss->res->vfe_num; i++) {
++		struct vfe_device *vfe = &camss->vfe[i];
++
++		for (j = 0; j < vfe->res->line_num; j++) {
++			ret = msm_video_suspend(&vfe->line[j].video_out);
++			if (ret) {
++				camss_pm_complete(dev);
++				return ret;
++			}
++		}
++	}
++
++	return 0;
++}
++
+ static const struct dev_pm_ops camss_pm_ops = {
+ 	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+ 				pm_runtime_force_resume)
+ 	SET_RUNTIME_PM_OPS(camss_runtime_suspend, camss_runtime_resume, NULL)
++#ifdef CONFIG_PM_SLEEP
++	.prepare = camss_pm_prepare,
++	.complete = camss_pm_complete,
++#endif
+ };
+ 
+ static struct platform_driver qcom_camss_driver = {
+-- 
+2.56.1
+

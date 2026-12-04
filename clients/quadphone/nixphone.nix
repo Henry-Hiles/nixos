@@ -61,5 +61,11 @@
       name = "sdm845-oneplus-camera-vio-always-on";
       patch = ./0008-arm64-dts-qcom-sdm845-oneplus-Keep-the-camera-I-O-supply-on.patch;
     }
+    {
+      # The camera hardware loses its state over suspend, so a running stream
+      # froze until the app restarted it
+      name = "camss-restart-streaming-after-sleep";
+      patch = ./0009-media-qcom-camss-Restart-streaming-after-system-slee.patch;
+    }
   ];
 }

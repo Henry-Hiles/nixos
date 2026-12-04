@@ -8,5 +8,10 @@ algorithms:
   - Af:
   - Awb:
   - Adjust:
+      # Without contrast the pure 2.2 gamma lifts the shadows. No CCM, so
+      # saturation has no effect here.
+      contrast: 1.25
   - Agc:
+      # The default of 0.16 looks dim, and contrast darkens the midtones
+      relativeLuminanceTarget: 0.28
 ...

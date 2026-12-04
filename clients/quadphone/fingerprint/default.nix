@@ -120,18 +120,6 @@ in
       name = "rmi4-i2c-wake-power";
       patch = ./rmi4-i2c-wake-power.patch;
     }
-    {
-      # FOD high-brightness mode: a write-only "fod_hbm" sysfs attr on the
-      # DSI panel. The driver doesn't use it, as green at the normal maximum
-      # brightness reads fine indoors; it's here to try in bright light.
-      # The 6T ships two panel variants, and this phone has the s6e3fc2x01
-      name = "sofef00-fod-hbm";
-      patch = ./sofef00-hbm.patch;
-    }
-    {
-      name = "s6e3fc2x01-fod-hbm";
-      patch = ./s6e3fc2x01-hbm.patch;
-    }
   ];
 
   imports = [ inputs.qseecom-supplicant.nixosModules.default ];

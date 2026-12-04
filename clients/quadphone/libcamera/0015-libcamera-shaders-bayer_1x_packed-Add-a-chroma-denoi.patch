@@ -1,0 +1,121 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 14:18:05 -0500
+Subject: [PATCH] libcamera: shaders: bayer_1x_packed: Add a chroma denoise
+
+The software ISP has no noise reduction, so at the gains a phone camera
+needs indoors the output has a lot of coloured speckle, made worse by
+the colour correction matrix.
+
+Keep the luminance of each pixel's own demosaiced value, which carries
+the detail, and take its colour from a weighted average of the 3x3 2x2
+Bayer quads around it. Quads whose luminance differs from the centre
+quad's by more than 30% contribute less, down to nothing, so colour
+doesn't bleed across edges.
+
+On a flat wall in a full resolution IMX519 frame at indoor gain, this
+cuts the chroma noise by about 55% with the luma noise unchanged.
+
+Define NO_CHROMA_DENOISE to disable it.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/libcamera/shaders/bayer_1x_packed.frag | 75 ++++++++++++++++++++++
+ 1 file changed, 75 insertions(+)
+
+diff --git a/src/libcamera/shaders/bayer_1x_packed.frag b/src/libcamera/shaders/bayer_1x_packed.frag
+index e613340..cf868d0 100644
+--- a/src/libcamera/shaders/bayer_1x_packed.frag
++++ b/src/libcamera/shaders/bayer_1x_packed.frag
+@@ -75,6 +75,77 @@ uniform float contrastExp;
+ uniform sampler2D lsc_tex;
+ #endif
+ 
++#if !defined(NO_CHROMA_DENOISE)
++/*
++ * Chroma denoise: the pixel keeps the luminance of its own demosaiced
++ * value, which carries the detail, and takes its colour from a weighted
++ * average of the 2x2 Bayer quads around it. Quads whose luminance differs
++ * too much from the centre quad's are left out, so colour doesn't bleed
++ * across edges.
++ */
++
++/* Quads on each side of the centre one, (2 * CD_RADIUS + 1)^2 quads. */
++#define CD_RADIUS	1
++/* Relative luminance difference at which a quad stops contributing. */
++#define CD_EDGE		0.3
++
++/* MS byte of the pixel at p, addressed as center_bytes is in main(). */
++float fetch_pixel(vec2 p)
++{
++	return texture2D(tex_y, vec2(floor(BPP * p.x + 0.02), p.y) * tex_step).r;
++}
++
++/* RGB of the quad whose top left (red) pixel is at q. */
++vec3 fetch_quad(vec2 q)
++{
++	return vec3(fetch_pixel(q),
++		    0.5 * (fetch_pixel(q + vec2(1.0, 0.0)) +
++			   fetch_pixel(q + vec2(0.0, 1.0))),
++		    fetch_pixel(q + vec2(1.0, 1.0)));
++}
++
++float quad_luma(vec3 c)
++{
++	return dot(max(c - blacklevel, vec3(0.0)) * awb, vec3(0.25, 0.5, 0.25));
++}
++
++vec3 chroma_denoise(vec3 rgb, vec2 center_pixel)
++{
++	/* Red pixels are at q with q + tex_bayer_first_red even. */
++	vec2 q0 = 2.0 * floor((center_pixel + tex_bayer_first_red) * 0.5) -
++		  tex_bayer_first_red;
++	vec2 qmin = tex_bayer_first_red;
++	vec2 qmax = tex_size - 2.0 - mod(tex_size + tex_bayer_first_red, 2.0);
++
++	float yc = quad_luma(fetch_quad(clamp(q0, qmin, qmax)));
++	vec3 sum = vec3(0.0);
++	float wsum = 0.0;
++
++	for (int j = -CD_RADIUS; j <= CD_RADIUS; j++) {
++		for (int i = -CD_RADIUS; i <= CD_RADIUS; i++) {
++			vec2 q = clamp(q0 + 2.0 * vec2(float(i), float(j)),
++				       qmin, qmax);
++			vec3 c = fetch_quad(q);
++			float w = clamp(1.0 - abs(quad_luma(c) - yc) /
++					(CD_EDGE * yc + 0.02), 0.0, 1.0);
++			sum += w * c;
++			wsum += w;
++		}
++	}
++
++	/* The centre quad always has weight 1, so wsum >= 1. */
++	vec3 avg = max(sum / wsum - blacklevel, vec3(0.0));
++	vec3 pix = max(rgb - blacklevel, vec3(0.0));
++	vec3 lw = vec3(0.25, 0.5, 0.25);
++	float ya = dot(avg * awb, lw);
++
++	if (ya < 0.001)
++		return rgb;
++
++	return blacklevel + avg * (dot(pix * awb, lw) / ya);
++}
++#endif
++
+ float apply_contrast(float value)
+ {
+ 	// Apply simple S-curve
+@@ -230,6 +301,10 @@ void main(void)
+ 			vec3(patterns.y, C, patterns.x) :
+ 			vec3(patterns.wz, C));
+ 
++#if !defined(NO_CHROMA_DENOISE)
++	rgb = chroma_denoise(rgb, center_pixel);
++#endif
++
+ 	/*
+ 	 * \todo: Black level normalising, AWB and digital gain could be
+ 	 * reworked into a single multiplication.
+-- 
+2.56.1
+
