@@ -1,0 +1,126 @@
+--- a/Documentation/devicetree/bindings/input/goodix-fingerprint.yaml
++++ b/Documentation/devicetree/bindings/input/goodix-fingerprint.yaml
+@@ -43,12 +43,47 @@
+       the board rather than of the sensor part, because the application is built
+       and signed per device.
+ 
++  panel:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: >
++      For a sensor under a display, a reference to that panel, as for a
++      touchscreen integrally connected to one (see touchscreen/touchscreen.yaml).
++      An optical sensor reads a finger lit by the panel, and a touchscreen
++      referencing the same panel is what reports a finger landing on the sensor.
++
++  x-origin:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: >
++      For a sensor under a touchscreen, the horizontal origin of the area it
++      reads, in the coordinates of the touchscreen on the same panel, as for a
++      touch-overlay segment (see touchscreen/touchscreen.yaml). An optical
++      sensor reads a finger lit by the display, so its client has to know where
++      a finger on it lands.
++
++  y-origin:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: The vertical origin of that area.
++
++  x-size:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: The width of that area.
++
++  y-size:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: The height of that area.
++
+ required:
+   - compatible
+   - interrupts
+   - reset-gpios
+   - vdd-supply
+ 
++dependencies:
++  x-origin: [ panel, y-origin, x-size, y-size ]
++  y-origin: [ panel, x-origin, x-size, y-size ]
++  x-size: [ panel, x-origin, y-origin, y-size ]
++  y-size: [ panel, x-origin, y-origin, x-size ]
++
+ additionalProperties: false
+ 
+ examples:
+--- a/Documentation/input/devices/goodix-fp-spi.rst
++++ b/Documentation/input/devices/goodix-fp-spi.rst
+@@ -77,6 +77,17 @@
+ does not have to read the device tree itself. Reading it fails with
+ ``-ENODATA`` when the property is absent.
+ 
++**/sys/.../touch_area** reports where an in-display sensor sits, as
++``x-origin y-origin x-size y-size`` in touchscreen coordinates, from the
++properties of those names. A client of an optical sensor uses it to tell when
++a finger rests on the sensor, and where the display has to light it. Reading it
++fails with ``-ENODATA`` when the properties are absent.
++
++The sensor cannot tell a finger is there itself, as the panel has to light it
++first: the touchscreen does. Which one is given by the ``panel`` property, which
++the sensor's node shares with the touchscreen's, and which a client reads from
++the device tree nodes in sysfs.
++
+ **A netlink socket**, protocol 25, carries a one-byte event
+ ``GF_NET_EVENT_IRQ`` (1) sent from the interrupt handler. That is the whole
+ protocol: the message says an interrupt happened and nothing more. What
+--- a/drivers/input/misc/goodix_fp_spi.c
++++ b/drivers/input/misc/goodix_fp_spi.c
+@@ -113,6 +113,8 @@
+ 	struct gpio_desc *reset_gpiod;
+ 	struct regulator *vdd;
+ 	const char *fw_name;
++	u32 touch_area[4]; /* x-origin, y-origin, x-size, y-size */
++	bool has_touch_area;
+ 	struct wakeup_source *fp_wakelock;
+ 	int irq;
+ 
+@@ -575,6 +577,20 @@
+ 				    &gf_dev->fw_name))
+ 		gf_dev->fw_name = NULL;
+ 
++	/*
++	 * Where an in-display sensor sits, in touchscreen coordinates, so a
++	 * client can tell a finger on it. Optional, and all four or none.
++	 */
++	gf_dev->has_touch_area =
++		!of_property_read_u32(dev->of_node, "x-origin",
++				      &gf_dev->touch_area[0]) &&
++		!of_property_read_u32(dev->of_node, "y-origin",
++				      &gf_dev->touch_area[1]) &&
++		!of_property_read_u32(dev->of_node, "x-size",
++				      &gf_dev->touch_area[2]) &&
++		!of_property_read_u32(dev->of_node, "y-size",
++				      &gf_dev->touch_area[3]);
++
+ 	gf_dev->vdd = devm_regulator_get(dev, "vdd");
+ 	if (IS_ERR(gf_dev->vdd))
+ 		return dev_err_probe(dev, PTR_ERR(gf_dev->vdd),
+@@ -636,8 +652,23 @@
+ }
+ static DEVICE_ATTR_RO(firmware_name);
+ 
++static ssize_t touch_area_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct gf_dev *gf_dev = dev_get_drvdata(dev);
++
++	if (!gf_dev->has_touch_area)
++		return -ENODATA;
++
++	return sysfs_emit(buf, "%u %u %u %u\n", gf_dev->touch_area[0],
++			  gf_dev->touch_area[1], gf_dev->touch_area[2],
++			  gf_dev->touch_area[3]);
++}
++static DEVICE_ATTR_RO(touch_area);
++
+ static struct attribute *gf_attrs[] = {
+ 	&dev_attr_firmware_name.attr,
++	&dev_attr_touch_area.attr,
+ 	NULL,
+ };
+ ATTRIBUTE_GROUPS(gf);

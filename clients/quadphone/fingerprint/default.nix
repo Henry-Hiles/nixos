@@ -95,6 +95,12 @@ in
       };
     }
     {
+      # Where the sensor sits, in touchscreen coordinates, from the device
+      # tree as x-origin, y-origin, x-size and y-size, in sysfs as touch_area
+      name = "goodix-fp-spi-touch-area";
+      patch = ./goodix-fp-spi-touch-area.patch;
+    }
+    {
       # FOD high-brightness mode: a write-only "fod_hbm" sysfs attr on the
       # DSI panel. The driver doesn't use it, as green at the normal maximum
       # brightness reads fine indoors; it's here to try in bright light.
@@ -110,13 +116,13 @@ in
 
   imports = [ inputs.qseecom-supplicant.nixosModules.default ];
 
-  # Serves what QSEE trusted apps call back into, and loads the sensor's
+  # Serves what QSEE trusted apps call back into. It doesn't load the
+  # sensor's: libfprint loads it on open and unloads it on close, as the app
+  # leaks memory on every init and wedges on about the eleventh
   services = {
     qseecom-supplicant = {
       enable = true;
       root = "/var/lib/goodix-fp";
-      firmwareDirectory = "/var/lib/goodix-fp/firmware";
-      apps = [ "gfp9508" ];
     };
     fprintd = {
       enable = true;
@@ -126,6 +132,19 @@ in
       });
     };
   };
+
+  # The app and its anti-spoof model, where the kernel and libfprint look for
+  # firmware. They're only on the phone, so extracted at runtime and linked to
+  # here; compressing would break the links
+  hardware.firmware = [
+    (pkgs.runCommand "gfp9508-firmware" { passthru.compressFirmware = false; } ''
+      mkdir -p $out/lib/firmware
+      for f in mdt b00 b01 b02 b03 b04 b05 b06 b07; do
+        ln -s /var/lib/goodix-fp/firmware/gfp9508.$f $out/lib/firmware/
+      done
+      ln -s /var/lib/goodix-fp/fake_params.bin $out/lib/firmware/gfp9508-fake-params.bin
+    '')
+  ];
 
   systemd.services = {
     qseecom-supplicant.serviceConfig.ExecStartPre = lib.getExe goodix-fp-firmware;
@@ -202,9 +221,21 @@ in
 
             firmware-name = "gfp9508";
 
+            /* Under the panel, and where on its touchscreen */
+            panel = <&display_panel>;
+            x-origin = <431>;
+            y-origin = <1953>;
+            x-size = <200>;
+            y-size = <200>;
+
             pinctrl-names = "default";
             pinctrl-0 = <&fp_enable_default &fp_int_default>;
           };
+        };
+
+        /* The touchscreen on the same panel, which tells a finger on the sensor */
+        &rmi4_f12 {
+          panel = <&display_panel>;
         };
       '';
     }
