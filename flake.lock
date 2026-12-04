@@ -1196,11 +1196,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796323841,
-        "narHash": "sha256-/UOLztHH4jRhKS49XQ4hQFQfHxocn2kPyVaLxwCZ7LI=",
+        "lastModified": 1796344020,
+        "narHash": "sha256-klOGRmixPxQOMgDgmfyBHYSOwCX0GAVJLshXYo9QktM=",
         "ref": "refs/heads/main",
-        "rev": "4e5eca192559dd3bd9dffa877919261e9fda5682",
-        "revCount": 1,
+        "rev": "24d9a6ae7233447acaef937d3633089c5673b678",
+        "revCount": 2,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/qseecom-supplicant"
       },
