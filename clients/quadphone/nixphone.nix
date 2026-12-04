@@ -55,5 +55,11 @@
       name = "sdm845-oneplus-camera-lens-actuators";
       patch = ./0007-arm64-dts-qcom-sdm845-oneplus-Describe-the-rear-camera-lens-actuators.patch;
     }
+    {
+      # The CCI pull-ups are on the sensors' VIO, so opening a lens with no
+      # sensor powered times out and leaves the CCI master stuck
+      name = "sdm845-oneplus-camera-vio-always-on";
+      patch = ./0008-arm64-dts-qcom-sdm845-oneplus-Keep-the-camera-I-O-supply-on.patch;
+    }
   ];
 }
