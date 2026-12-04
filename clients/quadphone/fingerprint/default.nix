@@ -89,6 +89,13 @@ in
       };
     }
     {
+      # An app call waiting on the supplicant lets the freezer through, so
+      # suspending in the middle of one, as when the lock screen starts a
+      # fingerprint check as the phone suspends, doesn't stall for 20 s
+      name = "qseecom-tee-freezable-listener";
+      patch = ./qseecom-tee-freezable-listener.patch;
+    }
+    {
       # Sensor power, reset and finger interrupt; the TA owns the SPI bus.
       # wrobelda/linux goodix-fp-spi's 4 commits on v7.1
       name = "goodix-fp-spi";
