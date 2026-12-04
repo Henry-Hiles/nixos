@@ -820,10 +820,10 @@
     "libfprint-goodixqsee": {
       "flake": false,
       "locked": {
-        "lastModified": 1796360343,
-        "narHash": "sha256-w2D8lNSwDTxHXsfEpCEdXWrDMfKbvafGVBJ0aGwAo3I=",
+        "lastModified": 1796404751,
+        "narHash": "sha256-floltS9FyyKHJaOOhcvyh10vjqkpiQZRIGXXYRetpM0=",
         "ref": "goodixqsee",
-        "rev": "0622488ec5f6cfdbe29ffac5b9beda7e6cc06719",
+        "rev": "f60553165509954aa4f006f15d54b6c08ae96049",
         "revCount": 2066,
         "type": "git",
         "url": "https://gitlab.freedesktop.org/Henry-Hiles/libfprint"
@@ -1216,11 +1216,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796398651,
-        "narHash": "sha256-oLcPYwAChmL53t+FBCNJ78PE4DdOImSlLCmFdqxgbr8=",
+        "lastModified": 1796402940,
+        "narHash": "sha256-VmSMnljFrTx81hgvLnohqDH+Wl5TvN35Gr+BEZHE244=",
         "ref": "refs/heads/main",
-        "rev": "ce5307a658a2cce5c1db7339b2a8a81675a1f077",
-        "revCount": 23,
+        "rev": "2bb0a4cdd246b3ed848399248c371707f7d1dd98",
+        "revCount": 25,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
