@@ -49,5 +49,11 @@
       name = "ath10k-complete-key-install-on-wmi-event";
       patch = ./0004-wifi-ath10k-Complete-key-installs-on-WMI-install-key.patch;
     }
+    {
+      # The rear cameras' LC898217XC focus motors were only in comments, so
+      # no lens subdevice existed and focus couldn't be driven
+      name = "sdm845-oneplus-camera-lens-actuators";
+      patch = ./0007-arm64-dts-qcom-sdm845-oneplus-Describe-the-rear-camera-lens-actuators.patch;
+    }
   ];
 }
