@@ -253,13 +253,14 @@ in
           };
         };
 
-        /* The touchscreen on the same panel, which tells a finger on the sensor */
-        &rmi4_f12 {
-          panel = <&display_panel>;
-        };
-
-        /* It can wake the phone, for a finger on the sensor while suspended */
+        /*
+         * The touchscreen on the same panel, which tells a finger on the
+         * sensor, and can wake the phone for one while suspended. The panel
+         * goes on the device rather than its F12 node, which has no device
+         * for the kernel to link to the panel
+         */
         &{/soc@0/geniqup@ac0000/i2c@a90000/synaptics-rmi4-i2c@20} {
+          panel = <&display_panel>;
           wakeup-source;
         };
       '';
