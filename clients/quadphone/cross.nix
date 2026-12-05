@@ -82,11 +82,15 @@ let
 
   pick =
     path: v:
-    if lib.isDerivation v then
-      let
-        native = tryGet path nativePkgs;
-      in
-      if useNative path native then withCrossFunctions native v else v
+    let
+      native = tryGet path nativePkgs;
+    in
+    # Decide on native before forcing the cross value: forcing it can be what fails. electron's is
+    # chromium.override, which goes through wrap, and that overridden chromium's drvPath errors uncatchably
+    if useNative path native then
+      withCrossFunctions native v
+    else if lib.isDerivation v then
+      v
     # Package sets like kdePackages, gnomeExtensions, lixPackageSets.lix_2_96
     else if builtins.length path <= 2 && builtins.isAttrs v && (v.recurseForDerivations or false) then
       builtins.mapAttrs (name: pick (path ++ [ name ])) v
