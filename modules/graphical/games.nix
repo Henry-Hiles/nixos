@@ -145,6 +145,8 @@ let
           # are replaced in place, and a game that opens more of them later could get a mix of versions): offer to
           # close it, update, and start it again
           ''
+            # Job control, so the game gets a process group of its own and closing it reaches everything it started
+            set -m
             start() {
               (
                 ${game.launch}
@@ -156,7 +158,7 @@ let
             if ${lib.getExe update} check &&
               zenity --question --title="${title}" --text="An update for ${title} is available." \
                 --ok-label="Update now" --cancel-label="Later"; then
-              kill "$game" 2>/dev/null || true
+              kill -- -"$game" 2>/dev/null || true
               wait "$game" || true
               if ${lib.getExe update} install; then
                 zenity --info --title="${title}" --text="${title} is up to date." --ok-label="Start ${title}" &&
