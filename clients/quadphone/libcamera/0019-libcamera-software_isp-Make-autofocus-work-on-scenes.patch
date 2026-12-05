@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 17:46:32 -0500
+Subject: [PATCH] libcamera: software_isp: Make autofocus work on scenes with
+ little texture
+
+With the noise threshold at 8 sqrt(y) and only the middle half of the
+frame measured, a scene with little texture in the centre, such as a
+door and a plain wall, leaves just a few edge samples. The sharpness
+then mostly comes from those moving in and out of the window as the
+phone moves, swinging between single and double digits from one
+measurement to the next, and autofocus locks onto the wrong position.
+
+Lower the threshold to 4 sqrt(y), about the noise, which on the IMX519
+focus sweep still gives a peak 7 times the out of focus level, and
+measure the middle two thirds of the frame.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/libcamera/software_isp/swstats_cpu.cpp | 21 +++++++++++----------
+ 1 file changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
+index 434f3b0..0fe6b96 100644
+--- a/src/libcamera/software_isp/swstats_cpu.cpp
++++ b/src/libcamera/software_isp/swstats_cpu.cpp
+@@ -180,11 +180,12 @@ static constexpr unsigned int kGreenYMul = 150; /* 0.587 * 256 */
+ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 
+ /*
+- * Squared multiple of the noise in units of sqrt(y) below which a squared
+- * autofocus gradient is ignored, (8 sqrt(y))^2. Measured on an IMX519 at indoor
++ * Squared multiple of sqrt(y) below which a squared autofocus gradient is
++ * ignored, (4 sqrt(y))^2, about the noise: measured on an IMX519 at indoor
+  * gain, the two sample luminance difference has a noise of about 4.3 sqrt(y).
++ * A higher threshold leaves too little of a scene without much texture.
+  */
+-static constexpr int64_t kAfNoiseK2 = 64;
++static constexpr int64_t kAfNoiseK2 = 16;
+ 
+ #define SWSTATS_START_LINE_STATS(pixel_t) \
+ 	pixel_t r, g, g2, b;              \
+@@ -200,8 +201,8 @@ static constexpr int64_t kAfNoiseK2 = 64;
+ 	uint64_t afSamples = 0;           \
+ 	/* One sample per 4 pixels */     \
+ 	const unsigned int afN = window_.width / 4; \
+-	const unsigned int afXStart = afN / 4; \
+-	const unsigned int afXEnd = afN - afN / 4; \
++	const unsigned int afXStart = afN / 6; \
++	const unsigned int afXEnd = afN - afN / 6; \
+ 	const bool afLine = y >= afYStart_ && y < afYEnd_; \
+ 	unsigned int afX = 0;
+ 
+@@ -213,9 +214,9 @@ static constexpr int64_t kAfNoiseK2 = 64;
+  * dominates at the gains used indoors, and the sharpness barely changes with
+  * focus. Luminance is normalised to 16 bits so the value doesn't depend on bit
+  * depth.
+- * Only the middle half of the window in both directions is used, as that's
+- * where the subject usually is, and a sharp background would otherwise hide a
+- * blurry subject.
++ * Only the middle two thirds of the window in both directions are used, as
++ * that's where the subject usually is, and a sharp background would otherwise
++ * hide a blurry subject.
+  */
+ #define SWSTATS_ACCUMULATE_LINE_STATS(div)                           \
+ 	if (r < kSaturationThreshold * (div) &&                      \
+@@ -645,8 +646,8 @@ void SwStatsCpu::setWindow(const Rectangle &window)
+ 	window_.width &= ~(patternSize_.width - 1);
+ 	window_.height &= ~(patternSize_.height - 1);
+ 
+-	afYStart_ = window_.y + window_.height / 4;
+-	afYEnd_ = window_.y + window_.height - window_.height / 4;
++	afYStart_ = window_.y + window_.height / 6;
++	afYEnd_ = window_.y + window_.height - window_.height / 6;
+ }
+ 
+ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+-- 
+2.56.1
+

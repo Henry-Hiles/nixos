@@ -1,0 +1,161 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 00:39:58 -0500
+Subject: [PATCH 09/10] libcamera: software_isp: Compute autofocus sharpness
+
+The software ISP Af algorithm consumes SwIspStats::variance, but nothing
+computes it, so autofocus always sees 0 and never finds a peak.
+
+Accumulate the absolute horizontal second derivative of the luminance
+of consecutive samples, which peaks when the image is in focus, and
+report its mean over the samples as the variance. Luminance is
+normalised to 16 bits so the value doesn't depend on the bit depth.
+
+Based on the sharpness measure in Vasiliy Doylov's software ISP
+autofocus work.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ .../internal/software_isp/swisp_stats.h       | 10 +++
+ src/libcamera/software_isp/swstats_cpu.cpp    | 78 +++++++++++++------
+ 2 files changed, 64 insertions(+), 24 deletions(-)
+
+diff --git a/include/libcamera/internal/software_isp/swisp_stats.h b/include/libcamera/internal/software_isp/swisp_stats.h
+index a0f6f4a..2b14d9e 100644
+--- a/include/libcamera/internal/software_isp/swisp_stats.h
++++ b/include/libcamera/internal/software_isp/swisp_stats.h
+@@ -46,6 +46,14 @@ struct SwIspStats {
+ 	 * \brief Number of unsaturated pixels accumulated in \a sum_
+ 	 */
+ 	uint64_t numPixels_;
++	/**
++	 * \brief Sum of the autofocus sharpness of all the sampled pixels
++	 */
++	uint64_t afSum_;
++	/**
++	 * \brief Number of samples accumulated in \a afSum_
++	 */
++	uint64_t afSamples_;
+ 	/**
+ 	 * \brief Number of bins in the yHistogram
+ 	 */
+@@ -60,6 +68,8 @@ struct SwIspStats {
+ 	Histogram yHistogram;
+ 	/**
+ 	 * \brief A variance value for the autofocus algorithm
++	 *
++	 * This is the mean of \a afSum_ over \a afSamples_, higher when sharper.
+ 	 */
+ 	double variance;
+ };
+diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
+index ed1aa83..1b27de2 100644
+--- a/src/libcamera/software_isp/swstats_cpu.cpp
++++ b/src/libcamera/software_isp/swstats_cpu.cpp
+@@ -186,28 +186,50 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 	uint64_t sumR = 0;                \
+ 	uint64_t sumG = 0;                \
+ 	uint64_t sumB = 0;                \
+-	uint64_t nSamples = 0;
+-
+-#define SWSTATS_ACCUMULATE_LINE_STATS(div)      \
+-	if (r < kSaturationThreshold * (div) && \
+-	    g < kSaturationThreshold * (div) && \
+-	    b < kSaturationThreshold * (div)) { \
+-		sumR += r;                      \
+-		sumG += g;                      \
+-		sumB += b;                      \
+-		nSamples++;                     \
+-	}                                       \
+-                                                \
+-	yVal = r * kRedYMul;                    \
+-	yVal += g * kGreenYMul;                 \
+-	yVal += b * kBlueYMul;                  \
+-	stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]++;
+-
+-#define SWSTATS_FINISH_LINE_STATS() \
+-	stats.sum_.r() += sumR;     \
+-	stats.sum_.g() += sumG;     \
+-	stats.sum_.b() += sumB;     \
+-	stats.numPixels_ += nSamples;
++	uint64_t nSamples = 0;            \
++                                          \
++	int64_t afY0 = -1, afY1 = -1;     \
++	uint64_t afSum = 0;               \
++	uint64_t afSamples = 0;
++
++/*
++ * The autofocus sharpness is the absolute horizontal second derivative of the
++ * luminance of consecutive samples, which peaks when the image is in focus.
++ * Luminance is normalised to 16 bits so the value doesn't depend on bit depth.
++ */
++#define SWSTATS_ACCUMULATE_LINE_STATS(div)                           \
++	if (r < kSaturationThreshold * (div) &&                      \
++	    g < kSaturationThreshold * (div) &&                      \
++	    b < kSaturationThreshold * (div)) {                      \
++		sumR += r;                                           \
++		sumG += g;                                           \
++		sumB += b;                                           \
++		nSamples++;                                          \
++	}                                                            \
++                                                                     \
++	yVal = r * kRedYMul;                                         \
++	yVal += g * kGreenYMul;                                      \
++	yVal += b * kBlueYMul;                                       \
++	stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]++; \
++                                                                     \
++	{                                                            \
++		const int64_t afY = static_cast<int64_t>(yVal / (div)); \
++		if (afY0 >= 0) {                                     \
++			const int64_t d = afY - 2 * afY1 + afY0;     \
++			afSum += static_cast<uint64_t>(d < 0 ? -d : d); \
++			afSamples++;                                 \
++		}                                                    \
++		afY0 = afY1;                                         \
++		afY1 = afY;                                          \
++	}
++
++#define SWSTATS_FINISH_LINE_STATS()   \
++	stats.sum_.r() += sumR;       \
++	stats.sum_.g() += sumG;       \
++	stats.sum_.b() += sumB;       \
++	stats.numPixels_ += nSamples; \
++	stats.afSum_ += afSum;        \
++	stats.afSamples_ += afSamples;
+ 
+ void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
+ {
+@@ -407,6 +429,8 @@ void SwStatsCpu::startFrame(uint32_t frame)
+ 	for (auto &s : stats_) {
+ 		s.sum_ = RGB<uint64_t>({ 0, 0, 0 });
+ 		s.numPixels_ = 0;
++		s.afSum_ = 0;
++		s.afSamples_ = 0;
+ 		s.variance = 0.0;
+ 		s.yHistogram.fill(0);
+ 	}
+@@ -426,16 +450,22 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
+ 	if (valid) {
+ 		sharedStats_->sum_ = RGB<uint64_t>({ 0, 0, 0 });
+ 		sharedStats_->numPixels_ = 0;
+-		sharedStats_->variance = 0.0;
++		sharedStats_->afSum_ = 0;
++		sharedStats_->afSamples_ = 0;
+ 		sharedStats_->yHistogram.fill(0);
+ 		for (const auto &s : stats_) {
+ 			sharedStats_->sum_ += s.sum_;
+ 			sharedStats_->numPixels_ += s.numPixels_;
+-			sharedStats_->variance += s.variance;
++			sharedStats_->afSum_ += s.afSum_;
++			sharedStats_->afSamples_ += s.afSamples_;
+ 			for (unsigned int j = 0; j < SwIspStats::kYHistogramSize; j++)
+ 				sharedStats_->yHistogram[j] += s.yHistogram[j];
+ 		}
+ 
++		sharedStats_->variance = sharedStats_->afSamples_
++			? static_cast<double>(sharedStats_->afSum_) / sharedStats_->afSamples_
++			: 0.0;
++
+ 		sharedStats_->sum_ >>= sumShift_;
+ 	}
+ 

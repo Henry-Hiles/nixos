@@ -1,0 +1,143 @@
+From 08ac61c609301192c0923f168fe5646735a29440 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 20:33:36 -0500
+Subject: [PATCH 1/2] aperture: Rotate photos and videos upright
+
+The viewfinder follows the camera's image-orientation tag, but camerabin
+encodes the frames as they come, so photos and recordings from a rotated
+sensor (such as a phone's) are saved sideways.
+
+Run the image and video filters through videoflip in auto mode, which
+rotates the frames by the tag and resets it to rotate-0. The tags set on
+camerabin for each capture reach the filters as a stream tag, which
+would reset the orientation, so add the camera's orientation to them.
+---
+ aperture/src/viewfinder.rs | 66 ++++++++++++++++++++++++++++++++------
+ 1 file changed, 57 insertions(+), 9 deletions(-)
+
+diff --git a/aperture/src/viewfinder.rs b/aperture/src/viewfinder.rs
+index 7209cb5..c62f256 100644
+--- a/aperture/src/viewfinder.rs
++++ b/aperture/src/viewfinder.rs
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ use std::path::Path;
+ use std::path::PathBuf;
+-use std::sync::LazyLock;
++use std::sync::{Arc, LazyLock, Mutex};
+ 
+ use gst::prelude::*;
+ use gtk::prelude::*;
+@@ -67,6 +67,8 @@ mod imp {
+         pub is_stopping_recording: Cell<bool>,
+         pub is_taking_picture: Cell<bool>,
+         pub is_front_camera: Cell<bool>,
++        /// The camera's image-orientation tag, added to the capture tags
++        pub orientation: Arc<Mutex<Option<String>>>,
+ 
+         pub timeout_handler: RefCell<Option<glib::SourceId>>,
+ 
+@@ -311,10 +313,7 @@ mod imp {
+             tee.add_branch(&sink);
+             camerabin.set_property("viewfinder-sink", &tee);
+ 
+-            let videoconvert_video = gst::ElementFactory::make("videoconvert")
+-                .build()
+-                .expect("Missing GStreamer Base Plug-ins");
+-            camerabin.set_property("video-filter", &videoconvert_video);
++            camerabin.set_property("video-filter", create_orientation_filter());
+ 
+             let caps_video = gst_video::video_make_raw_caps(&[
+                 gst_video::VideoFormat::I420,
+@@ -323,10 +322,7 @@ mod imp {
+             .build();
+             camerabin.set_property("video-capture-caps", caps_video);
+ 
+-            let videoconvert_image = gst::ElementFactory::make("videoconvert")
+-                .build()
+-                .expect("Missing GStreamer Base Plug-ins");
+-            camerabin.set_property("image-filter", &videoconvert_image);
++            camerabin.set_property("image-filter", create_orientation_filter());
+ 
+             self.sink_paintable.set(paintablesink).unwrap();
+ 
+@@ -892,6 +888,14 @@ impl Viewfinder {
+         if let Some(datetime) = gst::DateTime::new_now_local_time() {
+             tagsetter.add_tag::<gst::tags::DateTime>(&datetime, gst::TagMergeMode::Replace);
+         }
++        // These go down as a stream tag, which would reset the orientation
++        // the image and video filters rotate by
++        if let Some(orientation) = imp.orientation.lock().unwrap().as_deref() {
++            tagsetter.add_tag::<gst::tags::ImageOrientation>(
++                &orientation,
++                gst::TagMergeMode::Replace,
++            );
++        }
+         if let Some(camera) = self.camera() {
+             let device_model = camera.display_name();
+             tagsetter.add_tag::<gst::tags::DeviceModel>(
+@@ -1154,6 +1158,7 @@ impl Viewfinder {
+             &capsfilter_post_decode,
+         ])?;
+         gst::Element::link_many([device_src, &capsfilter, &decodebin3])?;
++        track_orientation(device_src, self.imp().orientation.clone());
+ 
+         self.imp().capsfilter.set(capsfilter).unwrap();
+ 
+@@ -1237,6 +1242,31 @@ impl Viewfinder {
+     }
+ }
+ 
++/// Converts the frames and rotates them upright, following the stream's
++/// image-orientation tag (from the camera's mounting rotation). The viewfinder
++/// applies the tag itself, but the JPEG and video encoders don't.
++fn create_orientation_filter() -> gst::Element {
++    let bin = gst::Bin::new();
++
++    let videoconvert = gst::ElementFactory::make("videoconvert")
++        .build()
++        .expect("Missing GStreamer Base Plug-ins");
++    let videoflip = gst::ElementFactory::make("videoflip")
++        .property_from_str("video-direction", "auto")
++        .build()
++        .expect("Missing GStreamer Good Plug-ins");
++
++    bin.add_many([&videoconvert, &videoflip]).unwrap();
++    gst::Element::link_many([&videoconvert, &videoflip]).unwrap();
++
++    let sink = gst::GhostPad::with_target(&videoconvert.static_pad("sink").unwrap()).unwrap();
++    let src = gst::GhostPad::with_target(&videoflip.static_pad("src").unwrap()).unwrap();
++    bin.add_pad(&sink).unwrap();
++    bin.add_pad(&src).unwrap();
++
++    bin.upcast()
++}
++
+ fn create_qrcode_bin() -> Result<gst::Element, glib::BoolError> {
+     let bin = gst::Bin::new();
+ 
+@@ -1282,3 +1312,21 @@ fn create_qrcode_bin() -> Result<gst::Element, glib::BoolError> {
+ 
+     Ok(bin.upcast())
+ }
++
++/// Records the camera's image-orientation tag into `orientation`, so it can go
++/// into the tags set on each capture. camerabin sends those down the image and
++/// video paths as a stream tag, which would otherwise reset the orientation.
++fn track_orientation(device_src: &gst::Element, orientation: Arc<Mutex<Option<String>>>) {
++    let Some(pad) = device_src.static_pad("src") else {
++        return;
++    };
++    pad.add_probe(gst::PadProbeType::EVENT_DOWNSTREAM, move |_, info| {
++        if let Some(gst::PadProbeData::Event(event)) = &info.data
++            && let gst::EventView::Tag(tag) = event.view()
++            && let Some(value) = tag.tag().get::<gst::tags::ImageOrientation>()
++        {
++            *orientation.lock().unwrap() = Some(value.get().to_owned());
++        }
++        gst::PadProbeReturn::Ok
++    });
++}
+-- 
+2.56.1
+

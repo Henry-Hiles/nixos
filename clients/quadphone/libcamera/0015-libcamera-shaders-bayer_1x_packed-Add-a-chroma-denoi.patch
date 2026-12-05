@@ -24,7 +24,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  1 file changed, 75 insertions(+)
 
 diff --git a/src/libcamera/shaders/bayer_1x_packed.frag b/src/libcamera/shaders/bayer_1x_packed.frag
-index e6133407..cf868d08 100644
+index e613340..cf868d0 100644
 --- a/src/libcamera/shaders/bayer_1x_packed.frag
 +++ b/src/libcamera/shaders/bayer_1x_packed.frag
 @@ -75,6 +75,77 @@ uniform float contrastExp;
@@ -116,3 +116,6 @@ index e6133407..cf868d08 100644
  	/*
  	 * \todo: Black level normalising, AWB and digital gain could be
  	 * reworked into a single multiplication.
+-- 
+2.56.1
+

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 12:46:48 -0500
-Subject: [PATCH 4/4] ipa: libipa: af: Don't end a scan on a single drop
+Subject: [PATCH 13/13] ipa: libipa: af: Don't end a scan on a single drop
 
 A scan ends as soon as one variance sample falls more than 10% below the
 maximum. A single sample can be off from the camera moving or an
@@ -23,7 +23,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  2 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/src/ipa/libipa/af.cpp b/src/ipa/libipa/af.cpp
-index 4d3e85bf..220eab62 100644
+index 4d3e85b..220eab6 100644
 --- a/src/ipa/libipa/af.cpp
 +++ b/src/ipa/libipa/af.cpp
 @@ -62,9 +62,12 @@ static constexpr uint32_t kIgnoreFrame = 10;
@@ -89,7 +89,7 @@ index 4d3e85bf..220eab62 100644
  
  	/*
 diff --git a/src/ipa/libipa/af.h b/src/ipa/libipa/af.h
-index 4b77621b..2c649e10 100644
+index 4b77621..2c649e1 100644
 --- a/src/ipa/libipa/af.h
 +++ b/src/ipa/libipa/af.h
 @@ -71,6 +71,8 @@ private:
@@ -101,3 +101,6 @@ index 4b77621b..2c649e10 100644
  	/* If the coarse scan completes, it is set to true. */
  	bool coarseCompleted_;
  	/* If the fine scan completes, it is set to true. */
+-- 
+2.56.1
+

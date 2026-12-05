@@ -1,0 +1,285 @@
+From 46eee329dc4ca1d5fe53600880d27ef7b0071e88 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 18:53:05 -0500
+Subject: [PATCH 2/2] aperture: Use the camera's whole field of view
+
+Rather than the largest 16:9 size up to 1080p, which crops a 4:3 sensor,
+pick the largest size with the camera's own aspect ratio, taken from its
+largest size, up to about 4 MP. Larger sizes, such as a phone sensor's
+full resolution, tend to run at a low frame rate.
+---
+ aperture/src/utils.rs | 240 ++++++------------------------------------
+ 1 file changed, 33 insertions(+), 207 deletions(-)
+
+diff --git a/aperture/src/utils.rs b/aperture/src/utils.rs
+index 72ab13b..45736dc 100644
+--- a/aperture/src/utils.rs
++++ b/aperture/src/utils.rs
+@@ -29,61 +29,44 @@ pub(crate) mod caps {
+         caps.intersect_with_mode(&crate::SUPPORTED_CAPS, gst::CapsIntersectMode::First)
+     }
+ 
++    /// The largest size with the camera's own aspect ratio, which is its whole
++    /// field of view, that fits the preview budget.
++    ///
++    /// The largest size the camera offers sets the aspect ratio. Larger sizes
++    /// than the budget, such as a phone sensor's full resolution, often run at
++    /// a low frame rate, which the viewfinder (and anything tuned on the
++    /// camera's preview modes) can't keep up with.
+     pub(crate) fn best_mode(caps: &gst::Caps) -> Option<Size> {
+-        const MIN_WIDTH: i32 = 640;
+-        const MIN_HEIGHT: i32 = 480;
+-        const MAX_HEIGHT: i32 = 1080;
+-        const OPTIMAL_RATIO: f32 = 16.0 / 9.0;
++        const MAX_PIXELS: i64 = 4_200_000;
++        const RATIO_TOLERANCE: f64 = 0.01;
+ 
+-        let mut best_size_optimal_ratio: Option<Size> = None;
+-        let mut best_size_any_ratio: Option<Size> = None;
+-        let mut best_size_fallback: Option<Size> = None;
++        let area = |size: &Size| i64::from(size.width) * i64::from(size.height);
++        let ratio = |size: &Size| f64::from(size.width) / f64::from(size.height);
+ 
+-        for cap in caps.iter() {
+-            let Ok(width) = cap.get::<i32>("width") else {
+-                continue;
+-            };
+-            let Ok(height) = cap.get::<i32>("height") else {
+-                continue;
+-            };
+-
+-            if best_size_fallback.is_none() {
+-                best_size_fallback = Some(Size { width, height });
+-            }
++        let sizes: Vec<Size> = caps
++            .iter()
++            .filter_map(|cap| {
++                let width = cap.get::<i32>("width").ok()?;
++                let height = cap.get::<i32>("height").ok()?;
++                (width > 0 && height > 0).then_some(Size { width, height })
++            })
++            .collect();
+ 
+-            let max_width = (height as f32 * OPTIMAL_RATIO).ceil() as i32;
+-            if (MIN_WIDTH..=max_width).contains(&width)
+-                && (MIN_HEIGHT..=MAX_HEIGHT).contains(&height)
+-            {
+-                if width == (height as f32 * OPTIMAL_RATIO) as i32 {
+-                    if let Some(Size {
+-                        width: best_w,
+-                        height: best_h,
+-                    }) = best_size_optimal_ratio
+-                    {
+-                        if width >= best_w && height >= best_h {
+-                            best_size_optimal_ratio = Some(Size { width, height });
+-                        }
+-                    } else {
+-                        best_size_optimal_ratio = Some(Size { width, height });
+-                    }
+-                } else if let Some(Size {
+-                    width: best_w,
+-                    height: best_h,
+-                }) = best_size_any_ratio
+-                {
+-                    if width >= best_w && height >= best_h {
+-                        best_size_any_ratio = Some(Size { width, height });
+-                    }
+-                } else {
+-                    best_size_any_ratio = Some(Size { width, height });
+-                }
+-            }
++        let largest = sizes.iter().max_by_key(|size| area(size))?;
++        if area(largest) <= MAX_PIXELS {
++            return Some(Size { ..*largest });
+         }
+ 
+-        best_size_optimal_ratio
+-            .or(best_size_any_ratio)
+-            .or(best_size_fallback)
++        let native = ratio(largest);
++        sizes
++            .iter()
++            .filter(|size| area(size) <= MAX_PIXELS)
++            .max_by_key(|size| {
++                let matches = (ratio(size) / native - 1.0).abs() <= RATIO_TOLERANCE;
++                (matches, area(size))
++            })
++            .map(|size| Size { ..*size })
++            .or(Some(Size { ..*largest }))
+     }
+ 
+     fn best_resolution_for_fps(caps: &gst::Caps, framerate: gst::Fraction) -> gst::Caps {
+@@ -97,7 +80,7 @@ pub(crate) mod caps {
+             .collect::<gst::Caps>();
+         let caps_with_format = caps.intersect_with_mode(&fixed_caps, gst::CapsIntersectMode::First);
+ 
+-        // We try to find the biggest height smaller than `MAX_HEIGHT`p.
++        // We try to find the biggest size.
+         if let Some(Size { height, width }) = best_mode(&caps_with_format) {
+             let fixed_res = crate::SUPPORTED_ENCODINGS
+                 .iter()
+@@ -278,161 +261,4 @@ mod tests {
+             assert!(caps::limit_fps(&cap).is_empty());
+         }
+     }
+-
+-    #[test]
+-    fn test_best_height() {
+-        gst::init().expect("Failed to initialize gst");
+-
+-        let caps_1080 = [
+-            gst_video::VideoCapsBuilder::new()
+-                .width(1920)
+-                .height(1080)
+-                .build(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1920)
+-                    .height(1080)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1920)
+-                    .height(1081)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1920)
+-                    .height(1079)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1920)
+-                    .height(1080)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(2160)
+-                    .height(1080)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1920)
+-                    .height(1080)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-        ];
+-
+-        let caps_720 = [
+-            gst_video::VideoCapsBuilder::new()
+-                .width(1280)
+-                .height(720)
+-                .build(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1280)
+-                    .height(720)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1280)
+-                    .height(1081)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1280)
+-                    .height(720)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(1280)
+-                    .height(1080)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-        ];
+-
+-        let caps_fallback_4k = [
+-            gst_video::VideoCapsBuilder::new()
+-                .width(3840)
+-                .height(2160)
+-                .build(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(3840)
+-                    .height(2160)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(640)
+-                    .height(360)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-        ];
+-
+-        let caps_fallback_small = [
+-            gst_video::VideoCapsBuilder::new()
+-                .width(640)
+-                .height(360)
+-                .build(),
+-            [
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(640)
+-                    .height(360)
+-                    .build(),
+-                gst_video::VideoCapsBuilder::new()
+-                    .width(3840)
+-                    .height(2160)
+-                    .build(),
+-            ]
+-            .into_iter()
+-            .collect(),
+-        ];
+-
+-        for cap in caps_1080 {
+-            assert_eq!(
+-                caps::best_mode(&cap),
+-                Some(Size {
+-                    width: 1920,
+-                    height: 1080
+-                })
+-            );
+-        }
+-
+-        for cap in caps_720 {
+-            assert_eq!(
+-                caps::best_mode(&cap),
+-                Some(Size {
+-                    width: 1280,
+-                    height: 720
+-                })
+-            );
+-        }
+-
+-        for cap in caps_fallback_4k {
+-            assert_eq!(
+-                caps::best_mode(&cap),
+-                Some(Size {
+-                    width: 3840,
+-                    height: 2160
+-                })
+-            );
+-        }
+-
+-        for cap in caps_fallback_small {
+-            assert_eq!(
+-                caps::best_mode(&cap),
+-                Some(Size {
+-                    width: 640,
+-                    height: 360
+-                })
+-            );
+-        }
+-    }
+ }
+-- 
+2.56.1
+

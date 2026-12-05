@@ -1,0 +1,124 @@
+From 91e834cc6a1726068916f790bfe1245967595ff3 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 20:50:38 -0500
+Subject: [PATCH] aperture: Rotate captures by how the device is held
+
+Photos and recordings were turned by the camera's mounting alone, so
+on a phone held in landscape they came out sideways.
+
+Read the accelerometer orientation from iio-sensor-proxy when capturing
+and add it to the camera's, the other way round for a front camera.
+---
+ aperture/src/viewfinder.rs | 78 ++++++++++++++++++++++++++++++++++----
+ 1 file changed, 71 insertions(+), 7 deletions(-)
+
+diff --git a/aperture/src/viewfinder.rs b/aperture/src/viewfinder.rs
+index c62f256..69283a5 100644
+--- a/aperture/src/viewfinder.rs
++++ b/aperture/src/viewfinder.rs
+@@ -69,6 +69,8 @@ mod imp {
+         pub is_front_camera: Cell<bool>,
+         /// The camera's image-orientation tag, added to the capture tags
+         pub orientation: Arc<Mutex<Option<String>>>,
++        /// iio-sensor-proxy, for how the device is held
++        pub sensor_proxy: OnceCell<Option<gio::DBusProxy>>,
+ 
+         pub timeout_handler: RefCell<Option<glib::SourceId>>,
+ 
+@@ -889,13 +891,18 @@ impl Viewfinder {
+             tagsetter.add_tag::<gst::tags::DateTime>(&datetime, gst::TagMergeMode::Replace);
+         }
+         // These go down as a stream tag, which would reset the orientation
+-        // the image and video filters rotate by
+-        if let Some(orientation) = imp.orientation.lock().unwrap().as_deref() {
+-            tagsetter.add_tag::<gst::tags::ImageOrientation>(
+-                &orientation,
+-                gst::TagMergeMode::Replace,
+-            );
+-        }
++        // the image and video filters rotate by. Add how the device is held
++        // to the camera's own orientation.
++        let camera_orientation = imp.orientation.lock().unwrap().clone();
++        let orientation = with_device_rotation(
++            camera_orientation.as_deref().unwrap_or("rotate-0"),
++            self.device_rotation(),
++            imp.is_front_camera.get(),
++        );
++        tagsetter.add_tag::<gst::tags::ImageOrientation>(
++            &orientation.as_str(),
++            gst::TagMergeMode::Replace,
++        );
+         if let Some(camera) = self.camera() {
+             let device_model = camera.display_name();
+             tagsetter.add_tag::<gst::tags::DeviceModel>(
+@@ -905,6 +912,46 @@ impl Viewfinder {
+         }
+     }
+ 
++    /// How far the device is turned clockwise from upright, in degrees, as
++    /// iio-sensor-proxy reports it.
++    fn device_rotation(&self) -> u32 {
++        let proxy = self.imp().sensor_proxy.get_or_init(|| {
++            let proxy = gio::DBusProxy::for_bus_sync(
++                gio::BusType::System,
++                gio::DBusProxyFlags::NONE,
++                None,
++                "net.hadess.SensorProxy",
++                "/net/hadess/SensorProxy",
++                "net.hadess.SensorProxy",
++                None::<&gio::Cancellable>,
++            )
++            .inspect_err(|err| log::debug!("No sensor proxy: {err}"))
++            .ok()?;
++            proxy
++                .call_sync(
++                    "ClaimAccelerometer",
++                    None,
++                    gio::DBusCallFlags::NONE,
++                    -1,
++                    None::<&gio::Cancellable>,
++                )
++                .inspect_err(|err| log::debug!("Could not claim the accelerometer: {err}"))
++                .ok()?;
++            Some(proxy)
++        });
++
++        let orientation = proxy
++            .as_ref()
++            .and_then(|proxy| proxy.cached_property("AccelerometerOrientation"))
++            .and_then(|value| value.str().map(str::to_owned));
++        match orientation.as_deref() {
++            Some("left-up") => 90,
++            Some("bottom-up") => 180,
++            Some("right-up") => 270,
++            _ => 0,
++        }
++    }
++
+     fn setup_recording(&self) {
+         use gst_pbutils::encoding_profile::EncodingProfileBuilder;
+         use gst_pbutils::{ElementProperties, ElementPropertiesMapItem};
+@@ -1330,3 +1377,20 @@ fn track_orientation(device_src: &gst::Element, orientation: Arc<Mutex<Option<St
+         gst::PadProbeReturn::Ok
+     });
+ }
++
++/// Adds the device's rotation to an image-orientation tag value, the other way
++/// round for a front camera, which faces the user. Mirrored values are kept.
++fn with_device_rotation(orientation: &str, device: u32, front: bool) -> String {
++    let Some(camera) = orientation
++        .strip_prefix("rotate-")
++        .and_then(|degrees| degrees.parse::<u32>().ok())
++    else {
++        return orientation.to_owned();
++    };
++    let degrees = if front {
++        camera + 360 - device
++    } else {
++        camera + device
++    } % 360;
++    format!("rotate-{degrees}")
++}
+-- 
+2.56.1
+

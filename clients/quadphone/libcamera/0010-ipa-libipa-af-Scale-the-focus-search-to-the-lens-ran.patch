@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 00:40:26 -0500
-Subject: [PATCH 2/4] ipa: libipa: af: Scale the focus search to the lens range
+Subject: [PATCH 10/10] ipa: libipa: af: Scale the focus search to the lens
+ range
 
 The search steps and the fine scan limit are hard-wired for a 10 bit
 VCM. On a lens with a larger range, such as the 11 bit LC898217XC, the
@@ -23,7 +24,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  2 files changed, 19 insertions(+), 5 deletions(-)
 
 diff --git a/src/ipa/libipa/af.cpp b/src/ipa/libipa/af.cpp
-index fc71bcd7..22a10c3e 100644
+index fc71bcd..22a10c3 100644
 --- a/src/ipa/libipa/af.cpp
 +++ b/src/ipa/libipa/af.cpp
 @@ -7,6 +7,9 @@
@@ -97,7 +98,7 @@ index fc71bcd7..22a10c3e 100644
  		       << " focus=" << state.focus;
  }
 diff --git a/src/ipa/libipa/af.h b/src/ipa/libipa/af.h
-index 464fc0f7..4b77621b 100644
+index 464fc0f..4b77621 100644
 --- a/src/ipa/libipa/af.h
 +++ b/src/ipa/libipa/af.h
 @@ -68,6 +68,9 @@ private:

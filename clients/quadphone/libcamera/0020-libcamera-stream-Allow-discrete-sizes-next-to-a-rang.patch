@@ -1,0 +1,80 @@
+From 9c76971d8e1efe8771229eac2ea6082fad0ca4d0 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 18:52:30 -0500
+Subject: [PATCH 1/2] libcamera: stream: Allow discrete sizes next to a range
+
+StreamFormats::sizes() gives up when a format has more than one size
+range, unless all of them are discrete. Let a format list discrete sizes
+next to one range, adding them to the common sizes generated from the
+range, so a pipeline can point out sizes worth picking which aren't in
+the common list.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/libcamera/stream.cpp | 32 +++++++++++++++-----------------
+ 1 file changed, 15 insertions(+), 17 deletions(-)
+
+diff --git a/src/libcamera/stream.cpp b/src/libcamera/stream.cpp
+index be0c80cb..a4b62eab 100644
+--- a/src/libcamera/stream.cpp
++++ b/src/libcamera/stream.cpp
+@@ -124,7 +124,8 @@ std::vector<PixelFormat> StreamFormats::pixelformats() const
+  * If the sizes are described as a range, a list of discrete sizes are computed
+  * from a list of common resolutions that fit inside the described range. When
+  * computing the discrete list step values are considered but there are no
+- * guarantees that all sizes computed are supported.
++ * guarantees that all sizes computed are supported. Discrete sizes listed next
++ * to the range are added to that list.
+  *
+  * \return A list of frame sizes or an empty list on error
+  */
+@@ -198,33 +199,30 @@ std::vector<Size> StreamFormats::sizes(const PixelFormat &pixelformat) const
+ 	if (it == formats_.end())
+ 		return {};
+ 
+-	/* Try creating a list of discrete sizes. */
+-	const std::vector<SizeRange> &ranges = it->second;
+-	bool discrete = true;
+-	for (const SizeRange &range : ranges) {
+-		if (range.min != range.max) {
+-			discrete = false;
+-			break;
++	/* Take the discrete sizes as they are and find the range, if any. */
++	const SizeRange *limit = nullptr;
++	for (const SizeRange &range : it->second) {
++		if (range.min == range.max) {
++			sizes.emplace_back(range.min);
++			continue;
+ 		}
+-		sizes.emplace_back(range.min);
+-	}
+ 
+-	/* If discrete not possible generate from range. */
+-	if (!discrete) {
+-		if (ranges.size() != 1) {
++		if (limit) {
+ 			LOG(Stream, Error) << "Range format is ambiguous";
+ 			return {};
+ 		}
++		limit = &range;
++	}
+ 
+-		const SizeRange &limit = ranges.front();
+-		sizes.clear();
+-
++	/* Generate common sizes from the range. */
++	if (limit) {
+ 		for (const Size &size : rangeDiscreteSizes)
+-			if (limit.contains(size))
++			if (limit->contains(size))
+ 				sizes.push_back(size);
+ 	}
+ 
+ 	std::sort(sizes.begin(), sizes.end());
++	sizes.erase(std::unique(sizes.begin(), sizes.end()), sizes.end());
+ 
+ 	return sizes;
+ }
+-- 
+2.56.1
+

@@ -1,0 +1,49 @@
+From 12f02d18e278ad56f39c885c9aaec5bc4eaab7c0 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 18:52:30 -0500
+Subject: [PATCH] pipeline: simple: List the largest output of each capture
+ size
+
+With a converter or the software ISP, the output sizes of all capture
+sizes are merged into one range, and applications only see the common
+sizes that fit in it. The sensor's own modes, such as 2328x1748 on the
+IMX519, which keep its whole field of view, are not among them, so
+applications pick a cropped size such as 1920x1080 or 2048x1536.
+
+List the largest output size of each capture size as a discrete size
+too.
+
+Tested on a OnePlus 6T.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ src/libcamera/pipeline/simple/simple.cpp | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
+index 35e06649..47eab595 100644
+--- a/src/libcamera/pipeline/simple/simple.cpp
++++ b/src/libcamera/pipeline/simple/simple.cpp
+@@ -1516,6 +1516,19 @@ SimplePipelineHandler::generateConfiguration(Camera *camera, std::span<const Str
+ 	setUpFormatSizes(processedFormats);
+ 	setUpFormatSizes(rawFormats);
+ 
++	/*
++	 * The merged ranges only list common sizes to applications, add the
++	 * largest output of each capture size too, as those keep the sensor's
++	 * whole field of view.
++	 */
++	for (const SimpleCameraData::Configuration &cfg : data->configs_) {
++		if (cfg.outputSizes.min == cfg.outputSizes.max)
++			continue;
++
++		for (PixelFormat format : cfg.outputFormats)
++			processedFormats[format].emplace_back(cfg.outputSizes.max);
++	}
++
+ 	/*
+ 	 * Create the stream configurations. Take the first entry in the formats
+ 	 * map as the default, for lack of a better option.
+-- 
+2.56.1
+
