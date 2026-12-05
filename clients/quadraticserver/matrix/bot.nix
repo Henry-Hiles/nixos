@@ -1,10 +1,29 @@
 {
   inputs,
   config,
+  pkgs,
+  lib,
   ...
 }:
 {
   imports = [ inputs.nexusbot.nixosModules.default ];
+
+  systemd.services.nexusbot = rec {
+    # The bot exits if it can't reach the homeserver at startup, and it does that through Caddy
+    # Without this, switching restarts it alongside them, so it fails and the switch reports a failed unit
+    wants = [
+      "continuwuity.service"
+      "caddy.service"
+    ];
+    after = wants;
+
+    # TODO: remove on a nixpkgs with the fixed dart-fixup-hook.sh (already on master): since c555305
+    # its wrapper puts literal quotes around LD_LIBRARY_PATH entries, so libsqlite3.so isn't found
+    environment.LD_LIBRARY_PATH = lib.makeLibraryPath [
+      pkgs.sqlite
+      pkgs.openssl
+    ];
+  };
 
   services =
     let
