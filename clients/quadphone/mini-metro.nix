@@ -1,6 +1,6 @@
 { pkgs, ... }:
 {
-  # The x86_64 Linux build, through the host's FEX (programs.steam-arm64.hostBinfmt) without a Steam client
+  # The x86_64 Linux build, through the host's FEX (fex.nix) without a Steam client
   games.mini-metro = {
     desktopName = "Mini Metro";
     comment = "Design the subway map for a growing city";
