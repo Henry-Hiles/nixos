@@ -91,5 +91,11 @@
       name = "venc-firmware-bitstream-buffer-size";
       patch = ./0012-media-venus-venc-size-bitstream-buffers-to-the-firmware.patch;
     }
+    {
+      # Rate control went by timestamps, which GStreamer sets to the frame
+      # number in seconds, so recordings came out at ~30x the bitrate
+      name = "venc-rate-control-by-frame-rate";
+      patch = ./0013-media-venus-venc-rate-control-by-the-frame-rate-not-.patch;
+    }
   ];
 }

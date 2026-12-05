@@ -10,9 +10,12 @@
           ./rotate-photos-upright.patch
           ./use-whole-field-of-view.patch
           ./rotate-by-device-orientation.patch
-          ./scale-recordings-down.patch
+          ./hardware-recording.patch
         ];
       }))
     ];
   };
+
+  # Software encoding manages ~10 fps at the camera's full size
+  users.users.quadradical.maid.gsettings.settings.org.gnome.Snapshot.enable-hardware-encoding = true;
 }

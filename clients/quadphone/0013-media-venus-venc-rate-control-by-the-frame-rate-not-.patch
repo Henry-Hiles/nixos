@@ -1,0 +1,43 @@
+From fe8bcfea56a8a512554dbda049483d02c1a3be59 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Sat, 5 Dec 2026 02:07:34 -0500
+Subject: [PATCH] media: venus: venc: rate-control by the frame rate, not
+ timestamps
+
+The firmware's rate control spreads the bitrate by buffer timestamps
+unless told otherwise. V4L2 timestamps on an encoder are opaque to the
+driver, and GStreamer's V4L2 encoder sets them to the frame number in
+seconds, so the firmware sees one frame a second and gives each frame
+the bits meant for a whole second. A 1 Mbit/s target at 30 fps came
+out at 30 Mbit/s.
+
+Disable timestamp-based rate control so the firmware uses the frame
+interval set with VIDIOC_S_PARM, as the stateful encoder interface
+intends.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/media/platform/qcom/venus/venc.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/media/platform/qcom/venus/venc.c b/drivers/media/platform/qcom/venus/venc.c
+index c6d3f17e3..cc1ee3431 100644
+--- a/drivers/media/platform/qcom/venus/venc.c
++++ b/drivers/media/platform/qcom/venus/venc.c
+@@ -706,6 +706,13 @@ static int venc_set_properties(struct venus_inst *inst)
+ 	if (ret)
+ 		return ret;
+ 
++	ptype = HFI_PROPERTY_PARAM_VENC_DISABLE_RC_TIMESTAMP;
++	en.enable = 1;
++
++	ret = hfi_session_set_property(inst, ptype, &en);
++	if (ret)
++		return ret;
++
+ 	if (inst->fmt_cap->pixfmt == V4L2_PIX_FMT_H264) {
+ 		struct hfi_h264_vui_timing_info info;
+ 		struct hfi_h264_entropy_control entropy;
+-- 
+2.56.1
+
