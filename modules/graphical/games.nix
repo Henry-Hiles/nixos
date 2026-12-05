@@ -255,6 +255,32 @@ in
     );
   };
 
+  # A game's Steam client icon (common.clienticon in its app info): the .ico Steam puts on desktop shortcuts, as a PNG
+  # of one of its sizes. scale enlarges it without smoothing, for small pixel art ones
+  config._module.args.steamIcon =
+    {
+      app,
+      hash,
+      sha256,
+      size ? 256,
+      scale ? 1,
+    }:
+    pkgs.runCommand "steam-icon-${toString app}.png"
+      {
+        nativeBuildInputs = with pkgs; [
+          icoutils
+          imagemagick
+        ];
+        ico = pkgs.fetchurl {
+          url = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${toString app}/${hash}.ico";
+          inherit sha256;
+        };
+      }
+      ''
+        icotool -x -w ${toString size} -o icon.png "$ico"
+        magick icon.png -filter point -resize ${toString (scale * 100)}% "$out"
+      '';
+
   config.environment.systemPackages = lib.concatLists (
     lib.mapAttrsToList (name: game: [
       (mkLauncher name game)

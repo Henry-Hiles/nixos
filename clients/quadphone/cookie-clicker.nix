@@ -5,10 +5,11 @@
   games.cookie-clicker = {
     desktopName = "Cookie Clicker";
     comment = "Bake cookies";
+    # The game's own transparent cookie (its Steam icon is only 32px)
     icon = pkgs.fetchurl {
-      url = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/1454400/e0c68bbdb2813528f0802ef6751655e33a42c9bb.jpg";
-      name = "cookie-clicker.jpg";
-      hash = "sha256-V/JGxSlbXgKFD2KPXMmfp9qQtItVAr0ikH44Yi8NruM=";
+      url = "https://orteil.dashnet.org/cookieclicker/img/icon.png";
+      name = "cookie-clicker.png";
+      hash = "sha256-1SHC9FGUzBsPQKMvbSDbzYrBfFryounAZFQ8HanIlT0=";
     };
     depot = {
       app = 1454400;

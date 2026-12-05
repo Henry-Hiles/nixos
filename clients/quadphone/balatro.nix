@@ -1,11 +1,18 @@
-{ pkgs, ... }:
+{ pkgs, steamIcon, ... }:
 {
   # Balatro is a LÖVE game: the Windows exe is love.exe with the game zipped onto the end. So unpack the game from it
   # and run it on a native LÖVE, with nixpkgs' balatro package's patches (that package needs the exe in the store)
   games.balatro = {
     desktopName = "Balatro";
     comment = "Poker roguelike";
-    icon = pkgs.balatro.srcIcon;
+    # The Joker Steam puts on the desktop. Only 32px, but pixel art, so scaled up unsmoothed
+    icon = steamIcon {
+      app = 2379780;
+      hash = "47c0208df70705722e161e2eed1a5b481be22968";
+      sha256 = "sha256-xWX4+Usm1sS4iOJTTFolfzuVbdECpOW3yppmqS5zgZg=";
+      size = 32;
+      scale = 8;
+    };
     depot = {
       app = 2379780;
       depot = 2379781;

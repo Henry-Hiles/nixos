@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, steamIcon, ... }:
 let
   # Pocket City on PC is a Phaser web game in an Electron shell, and the Windows build is the only one on Steam. Its
   # web files run in a native Electron, so fetch just those and run them without Wine or FEX. Steam features are lost:
@@ -74,10 +74,10 @@ in
   games.pocket-city = {
     desktopName = "Pocket City";
     comment = "City building game";
-    icon = pkgs.fetchurl {
-      url = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/2004440/a698e14cf01da76ed19f912f936ea6d3018a409c.jpg";
-      name = "pocket-city.jpg";
-      hash = "sha256-XCam5u9xs00Pdq7jpfMZPEj8MNmxy5UIgnm5t9z+008=";
+    icon = steamIcon {
+      app = 2004440;
+      hash = "7be76513cb971f24d984328af40c05af54d21bec";
+      sha256 = "sha256-EGv+ZgIBR+aVhJp6at3AfMNvcPGyOg815vcaDGUMMts=";
     };
     depot = {
       app = 2004440;

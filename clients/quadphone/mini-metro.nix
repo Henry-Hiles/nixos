@@ -1,13 +1,13 @@
-{ pkgs, ... }:
+{ pkgs, steamIcon, ... }:
 {
   # The x86_64 Linux build, through the host's FEX (fex.nix) without a Steam client
   games.mini-metro = {
     desktopName = "Mini Metro";
     comment = "Design the subway map for a growing city";
-    icon = pkgs.fetchurl {
-      url = "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/287980/1b389229474bb7112d0f0b8189b1cbe4ff8f14b5.jpg";
-      name = "mini-metro.jpg";
-      hash = "sha256-lUF6l+BT/SsgsH84Uyp3hUbL78GAMDK4k3fyy68hjeg=";
+    icon = steamIcon {
+      app = 287980;
+      hash = "b85210884537e5c4f71479c5d06f4c30e0a061fc";
+      sha256 = "sha256-dmncRBkThsKaO8viuHReLHLjKrM24iUptbouuxFyxRU=";
     };
     depot = {
       app = 287980;

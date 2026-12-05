@@ -30,6 +30,9 @@ in
   games.sobosuba = {
     desktopName = "sobosuba";
     comment = "Merge falling blobs";
+    # Its Steam client icon is broken, and the game data isn't readable, so this is the icon the game gives its window
+    # (_NET_WM_ICON), scaled down from 1024px
+    icon = ./sobosuba.png;
     depot = {
       app = 1946560;
       depot = 1946562;
