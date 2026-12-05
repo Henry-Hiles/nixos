@@ -9,7 +9,9 @@ let
 
   # Keeps a Steam depot up to date in $GAME_DIR with DepotDownloader. The first run has to be from a terminal: it asks
   # for the Steam username (shared by every game), then DepotDownloader asks for the password and Steam Guard code and
-  # keeps a token (shared too, in its own storage)
+  # keeps a token (shared too, in its own storage). After that, without an argument it only downloads before a launch
+  # when the game isn't installed or an update was cut short; `check` succeeds when there's a new version, and
+  # `install` downloads it
   depotUpdate =
     name: depot:
     let
@@ -17,7 +19,7 @@ let
     in
     ''
       config="''${XDG_CONFIG_HOME:-$HOME/.config}/depotdownloader"
-      mkdir -p "$GAME_DIR" "$config"
+      mkdir -p "$GAME_DIR/.DepotDownloader" "$config"
       user=$(cat "$config/username" 2>/dev/null || true)
       if [ -t 0 ] && [ -z "$user" ]; then
         read -rp "Steam username: " user
@@ -27,29 +29,40 @@ let
         echo "Not logged in to Steam: run ${name} in a terminal" >&2
         exit 1
       fi
-      args=(-app ${toString depot.app} -depot ${toString depot.depot} -os ${depot.os} -dir "$GAME_DIR"
+      args=(-app ${toString depot.app} -depot ${toString depot.depot} -os ${depot.os}
         ${
           lib.optionalString (depot.files != null) "-filelist ${fileList}"
         } -username "$user" -remember-password)
+      # Set while a download is under way, so one that's cut short is finished before the next launch
+      pending="$GAME_DIR/.DepotDownloader/update-pending"
 
-      # Leave a terminal untouched: its line prompts (Steam Guard) fail once its output goes to a pipe
-      if [ -t 0 ]; then
-        exec DepotDownloader "''${args[@]}"
-      fi
+      case "''${1:-}" in
+        check)
+          # -manifest-only keeps the manifest it fetches, so give it a directory of its own, then look for that
+          # manifest among the installed ones
+          check="''${XDG_CACHE_HOME:-$HOME/.cache}/depotdownloader/${name}"
+          output=$(nice DepotDownloader "''${args[@]}" -dir "$check" -manifest-only < /dev/null 2>&1) || exit 1
+          manifest=$(sed -n '/^Manifest [0-9]/{s/^Manifest \([0-9]*\).*/\1/p;q}' <<< "$output")
+          [ -n "$manifest" ] && [ ! -e "$GAME_DIR/.DepotDownloader/${toString depot.depot}_$manifest.manifest" ]
+          exit
+          ;;
+        install) ;;
+        *)
+          # Leave a terminal untouched: its line prompts (Steam Guard) fail once its output goes to a pipe
+          if [ -t 0 ]; then
+            DepotDownloader "''${args[@]}" -dir "$GAME_DIR"
+            rm -f "$pending"
+            exit
+          fi
+          [ ! -e "$GAME_DIR/.DepotDownloader/depot.config" ] || [ -e "$pending" ] || exit 0
+          ;;
+      esac
 
-      # It logs in and checks every file each time, printing a percentage per file even when nothing changed. It only
-      # fetches a manifest when there is a new version though (else "Already have manifest"), so open the progress
-      # window then, and feed it percentages from there on
+      touch "$pending"
+      announce
       progress() {
-        local updating=""
         while IFS= read -r line; do
-          case "$line" in
-            "Downloading depot "*" manifest"*)
-              announce
-              updating=1
-              ;;
-          esac
-          if [ -n "$updating" ] && [[ $line =~ ^\ *([0-9]+)\.[0-9]+%\  ]]; then
+          if [[ $line =~ ^\ *([0-9]+)\.[0-9]+%\  ]]; then
             percentage=$((10#''${BASH_REMATCH[1]}))
             echo $((percentage < 100 ? percentage : 99)) >&3
           fi
@@ -58,9 +71,10 @@ let
       # Without a terminal a login prompt has to fail, not wait forever. tee >(…) rather than tee /dev/stderr: from a
       # desktop entry, stderr is the journal's socket, which can't be reopened by path
       set +o pipefail
-      DepotDownloader "''${args[@]}" < /dev/null 2>&1 | tee >(cat >&2) | progress
+      DepotDownloader "''${args[@]}" -dir "$GAME_DIR" < /dev/null 2>&1 | tee >(cat >&2) | progress
       status=''${PIPESTATUS[0]}
       set -o pipefail
+      [ "$status" != 0 ] || rm -f "$pending"
       exit "$status"
     '';
 
@@ -117,12 +131,44 @@ let
       };
     in
     pkgs.writeShellApplication {
-      inherit name runtimeInputs;
+      inherit name;
+      runtimeInputs = runtimeInputs ++ lib.optional (game.depot != null) pkgs.zenity;
       text = ''
         ${exports}
         ${lib.getExe update} || notify-send -a "${title}" -u critical "${title} update failed"
-        ${game.launch}
-      '';
+      ''
+      + (
+        if game.depot == null then
+          game.launch + "\n"
+        else
+          # Start the game straight away and look for a new version alongside it. Not downloaded while it runs (files
+          # are replaced in place, and a game that opens more of them later could get a mix of versions): offer to
+          # close it, update, and start it again
+          ''
+            start() {
+              (
+                ${game.launch}
+              ) &
+              game=$!
+            }
+            start "$@"
+
+            if ${lib.getExe update} check &&
+              zenity --question --title="${title}" --text="An update for ${title} is available." \
+                --ok-label="Update now" --cancel-label="Later"; then
+              kill "$game" 2>/dev/null || true
+              wait "$game" || true
+              if ${lib.getExe update} install; then
+                zenity --info --title="${title}" --text="${title} is up to date." --ok-label="Start ${title}" &&
+                  start "$@"
+              else
+                notify-send -a "${title}" -u critical "${title} update failed"
+                start "$@"
+              fi
+            fi
+            wait "$game" || true
+          ''
+      );
     };
 in
 {
