@@ -1,4 +1,9 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  config,
+  lib,
+  ...
+}:
 {
   imports = [ inputs.steam-arm64-nix.nixosModules.default ];
 
@@ -55,28 +60,46 @@
   # holds a lock at fork(), hanging pressure-vessel's shell scripts on launch
   environment.sessionVariables.FEX_DISKCACHE = "0";
 
-  programs.steam-arm64 = {
-    enable = true;
-    pageSize = 4096;
-    # x86 Linux games (Mini Metro) run through the host's FEX on a 4K kernel
-    hostBinfmt = true;
-    # the client needs X; gamescope brings its own Xwayland. Run steam-arm64-gamescope
-    gamescopeSession = {
+  systemd.user.tmpfiles.rules = [
+    "L %h/.steam/sdk64 - - - - %h/.local/share/Steam/linux64"
+    "L %h/.steam/sdk32 - - - - %h/.local/share/Steam/linux32"
+  ];
+
+  programs = {
+    steam-arm64 = {
       enable = true;
-      # gamescope defaults to 1280x720 output, which Steam renders at 16:9.
-      # Fullscreen so niri's window is exactly the panel: in a tile below the
-      # status bar gamescope scales its output to fit, and touches land offset
-      args = [
-        "-f"
-        "-W"
-        "1080"
-        "-H"
-        "2340"
-        "-w"
-        "1080"
-        "-h"
-        "2340"
-      ];
+      pageSize = 4096;
+      hostBinfmt = true;
+      gamescopeSession = {
+        enable = true;
+        args = [
+          "-f"
+          "--default-touch-mode"
+          "4"
+          "-W"
+          "1080"
+          "-H"
+          "2340"
+          "-w"
+          "1080"
+          "-h"
+          "2340"
+        ];
+      };
     };
+    steam-gamescope =
+      let
+        cfg = config.programs.steam-arm64;
+      in
+      {
+        enable = true;
+        inherit (cfg) package;
+        commands = [
+          "steam"
+          "steam-arm64"
+        ];
+        gamescopeArgs = cfg.gamescopeSession.args;
+        inherit (cfg.gamescopeSession) steamArgs;
+      };
   };
 }
