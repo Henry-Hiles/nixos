@@ -12,10 +12,15 @@
           ./rotate-by-device-orientation.patch
           ./hardware-recording.patch
         ];
+        # Software encoding manages ~10 fps at the camera's full size. Set as the
+        # default, since maid can't see Snapshot's schema to set it
+        postPatch = (old.postPatch or "") + ''
+          sed -i '/"enable-hardware-encoding"/,/<\/key>/s|<default>false<|<default>true<|' \
+            data/org.gnome.Snapshot.gschema.xml.in
+          grep -A1 '"enable-hardware-encoding"' data/org.gnome.Snapshot.gschema.xml.in \
+            | grep -q '<default>true<'
+        '';
       }))
     ];
   };
-
-  # Software encoding manages ~10 fps at the camera's full size
-  users.users.quadradical.maid.gsettings.settings.org.gnome.Snapshot.enable-hardware-encoding = true;
 }
