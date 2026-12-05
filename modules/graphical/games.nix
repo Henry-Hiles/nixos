@@ -7,14 +7,16 @@
 let
   inherit (lib) mkOption types;
 
-  # Each game gets a launcher (and desktop entry) that runs it in its own umu prefix with GE-Proton, updating it first
+  # Each game gets a launcher (and desktop entry) that updates it first, then starts it. Windows games (those with a
+  # prefix) run in their own umu prefix with GE-Proton
   mkLauncher =
     name: game:
     let
       title = game.desktopName;
+      wine = game.prefix != null;
       exports = lib.concatLines (
         lib.mapAttrsToList (var: value: ''export ${var}="${value}"'') (
-          {
+          lib.optionalAttrs wine {
             WINEPREFIX = game.prefix;
             GAMEID = game.gameId;
             PROTONPATH = "${pkgs.proton-ge-bin.steamcompattool}";
@@ -22,11 +24,10 @@ let
           // game.env
         )
       );
-      runtimeInputs = [
-        pkgs.umu-launcher
-        pkgs.libnotify
-      ]
-      ++ game.runtimeInputs;
+      runtimeInputs =
+        lib.optional wine pkgs.umu-launcher
+        ++ [ pkgs.libnotify ]
+        ++ game.runtimeInputs;
 
       # A separate script, so errexit holds inside it while its caller carries on when it fails
       update = pkgs.writeShellApplication {
@@ -79,8 +80,9 @@ in
             default = null;
           };
           prefix = mkOption {
-            type = types.str;
-            description = "Wine prefix, as a shell expression.";
+            type = types.nullOr types.str;
+            default = null;
+            description = "Wine prefix, as a shell expression. Null for a native game, which gets no umu/Proton setup.";
           };
           gameId = mkOption {
             type = types.str;
