@@ -12,41 +12,30 @@ let
     autoPatchelfIgnoreMissingDeps = [ "*" ];
     installPhase = "cp -r . $out";
   };
-
-  rocket-league = pkgs.writeShellApplication {
-    name = "rocket-league";
-    runtimeInputs = with pkgs; [
-      legendary-gl
-      umu-launcher
-    ];
-    text = ''
-      export WINEPREFIX="$HOME/.prefixes/Rocket League"
-      export GAMEID=umu-252950
-      export STORE=egs
-      export PROTONPATH=${pkgs.proton-ge-bin.steamcompattool}
-      export PROTON_EAC_RUNTIME=${eac-runtime}
-
-      # An update check failing (e.g. no network yet) shouldn't stop the launch, legendary will report the real problem
-      legendary update Sugar -y || true
-
-      # gamescope comes from the system wrapper, which carries programs.gamescope.args
-      exec legendary launch Sugar --no-wine --wrapper "gamescope -- umu-run" "$@"
-    '';
-  };
 in
 {
-  environment.systemPackages = [
-    rocket-league
-    (pkgs.makeDesktopItem {
-      name = "rocket-league";
-      desktopName = "Rocket League";
-      exec = "rocket-league";
-      icon = pkgs.fetchurl {
-        url = "https://user-images.githubusercontent.com/36706276/203341314-eaaa0659-9b79-4f40-8b4a-9bc1f2b17e45.png";
-        name = "rocket-league.png";
-        hash = "sha256-a3rynUBLOQfF5gq1mjmJRC4NWXwcuduOl7Rqvkf2Kik=";
-      };
-      categories = [ "Game" ];
-    })
-  ];
+  # Launch through legendary directly rather than Heroic: Heroic, cold-started by a launch request, decided on --offline
+  # before its first connectivity check finished, so the game got an empty Epic exchange code and sat on the title screen
+  games.rocket-league = {
+    desktopName = "Rocket League";
+    icon = pkgs.fetchurl {
+      url = "https://user-images.githubusercontent.com/36706276/203341314-eaaa0659-9b79-4f40-8b4a-9bc1f2b17e45.png";
+      name = "rocket-league.png";
+      hash = "sha256-a3rynUBLOQfF5gq1mjmJRC4NWXwcuduOl7Rqvkf2Kik=";
+    };
+    prefix = "$HOME/.prefixes/Rocket League";
+    gameId = "umu-252950";
+    env = {
+      STORE = "egs";
+      PROTON_EAC_RUNTIME = "${eac-runtime}";
+    };
+    runtimeInputs = [ pkgs.legendary-gl ];
+    update = ''
+      if legendary list-installed --check-updates 2>/dev/null | grep "Update available" >/dev/null; then
+        announce
+        legendary update Sugar -y 2>&1 | tee /dev/stderr | percent >&3
+      fi
+    '';
+    launch = ''exec legendary launch Sugar --no-wine --wrapper "gamescope -- umu-run" "$@"'';
+  };
 }
