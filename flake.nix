@@ -41,6 +41,10 @@
       url = "git+https://forgejo.ellis.link/Henry-Hiles/continuwuity?ref=quad/feat/better-relations";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    steam-arm64-nix = {
+      url = "github:Daaboulex/steam-arm64-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
