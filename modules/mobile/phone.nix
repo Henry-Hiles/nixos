@@ -139,9 +139,11 @@
     ];
   };
 
-  # Classic Bluetooth only: dual-mode headsets (e.g. Logitech G522) otherwise
-  # pair over LE, which carries no audio profiles, so no sink appears
-  hardware.bluetooth.settings.General.ControllerMode = "bredr";
+  # Dual-mode headsets (e.g. Logitech G522) can pair over LE, which carries no
+  # audio profiles, so no sink appears. Forcing ControllerMode = "bredr" hides
+  # LE-only devices like the NuPhy keyboard, so instead pin those headsets per
+  # device: `bluetoothctl bearer <addr> bredr`. PreferredBearer is experimental.
+  hardware.bluetooth.settings.General.Experimental = true;
 
   users.users.geoclue.extraGroups = [ "networkmanager" ];
   location.provider = "geoclue2";
