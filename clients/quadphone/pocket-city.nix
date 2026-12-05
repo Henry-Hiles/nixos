@@ -36,14 +36,28 @@ let
       // The game's main finds cdv-electron-preload.js through app.getAppPath()
       app.getAppPath = () => gameDir;
 
-      // The desktop build's hover effects read game.input.activePointer, which is null on a touchscreen until the
-      // first touch. Skip the update until then
+      // The desktop build assumes a mouse. Its hover effects read game.input.activePointer, which is null on a
+      // touchscreen until the first touch, so skip them until then. And it finds the touched tile from
+      // game.input.mousePointer, which a dragging finger never moves, so roads couldn't be drawn: use the active
+      // pointer (touch, or the mouse) instead, with the same offsets
       const pagePatch = `
         if (window.DesktopInputEffects) {
           const update = DesktopInputEffects.prototype.updateHoverEffects;
           DesktopInputEffects.prototype.updateHoverEffects = function () {
             if (!this.city.game.input.activePointer) return;
             return update.call(this);
+          };
+        }
+        if (window.Grid && Grid.currentHoverPointer) {
+          Grid.currentHoverPointer = function (city, tileSize, offsetYTilesize) {
+            if (tileSize === void 0) tileSize = Tile.TILE_WIDTH;
+            if (offsetYTilesize === void 0) offsetYTilesize = 0;
+            const input = city.game.input;
+            const pointer = input.activePointer || input.mousePointer;
+            const percentApplyOffset = 0.4 + 0.6 * ((city.scale.x - 0.15) / (4.5 - 0.15));
+            const worldX = pointer.worldX + 20 * percentApplyOffset;
+            const worldY = pointer.worldY + 10 * percentApplyOffset + (tileSize > 1 ? 20 * percentApplyOffset : 0);
+            return Utils.toPosition(worldX / city.scale.x, worldY / city.scale.y - offsetYTilesize * tileSize);
           };
         }
       `;
