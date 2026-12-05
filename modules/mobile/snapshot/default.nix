@@ -10,6 +10,7 @@
           ./rotate-photos-upright.patch
           ./use-whole-field-of-view.patch
           ./rotate-by-device-orientation.patch
+          ./scale-recordings-down.patch
         ];
       }))
     ];

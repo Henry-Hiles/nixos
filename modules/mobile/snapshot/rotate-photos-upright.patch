@@ -1,22 +1,23 @@
-From 08ac61c609301192c0923f168fe5646735a29440 Mon Sep 17 00:00:00 2001
+From d0fbed833ff804caa5c40dc6d447bf9a89a09eca Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
-Date: Fri, 4 Dec 2026 20:33:36 -0500
-Subject: [PATCH 1/2] aperture: Rotate photos and videos upright
+Date: Fri, 4 Dec 2026 21:36:13 -0500
+Subject: [PATCH 1/4] aperture: Rotate photos upright
 
 The viewfinder follows the camera's image-orientation tag, but camerabin
-encodes the frames as they come, so photos and recordings from a rotated
-sensor (such as a phone's) are saved sideways.
+encodes the frames as they come, so photos from a rotated sensor (such
+as a phone's) are saved sideways.
 
-Run the image and video filters through videoflip in auto mode, which
-rotates the frames by the tag and resets it to rotate-0. The tags set on
-camerabin for each capture reach the filters as a stream tag, which
-would reset the orientation, so add the camera's orientation to them.
+Run the image filter through videoflip in auto mode, which rotates the
+frames by the tag and resets it to rotate-0. The tags set on camerabin
+for each capture reach the filters as a stream tag, which would reset
+the orientation, so add the camera's orientation to them. Recordings
+keep the tag, which the muxer writes as the track's rotation.
 ---
- aperture/src/viewfinder.rs | 66 ++++++++++++++++++++++++++++++++------
- 1 file changed, 57 insertions(+), 9 deletions(-)
+ aperture/src/viewfinder.rs | 63 +++++++++++++++++++++++++++++++++++---
+ 1 file changed, 58 insertions(+), 5 deletions(-)
 
 diff --git a/aperture/src/viewfinder.rs b/aperture/src/viewfinder.rs
-index 7209cb5..c62f256 100644
+index 7209cb5..4d85af9 100644
 --- a/aperture/src/viewfinder.rs
 +++ b/aperture/src/viewfinder.rs
 @@ -1,7 +1,7 @@
@@ -37,19 +38,16 @@ index 7209cb5..c62f256 100644
  
          pub timeout_handler: RefCell<Option<glib::SourceId>>,
  
-@@ -311,10 +313,7 @@ mod imp {
+@@ -311,6 +313,8 @@ mod imp {
              tee.add_branch(&sink);
              camerabin.set_property("viewfinder-sink", &tee);
  
--            let videoconvert_video = gst::ElementFactory::make("videoconvert")
--                .build()
--                .expect("Missing GStreamer Base Plug-ins");
--            camerabin.set_property("video-filter", &videoconvert_video);
-+            camerabin.set_property("video-filter", create_orientation_filter());
- 
-             let caps_video = gst_video::video_make_raw_caps(&[
-                 gst_video::VideoFormat::I420,
-@@ -323,10 +322,7 @@ mod imp {
++            // Recordings keep the orientation as a tag, which the muxer
++            // writes as the track's rotation
+             let videoconvert_video = gst::ElementFactory::make("videoconvert")
+                 .build()
+                 .expect("Missing GStreamer Base Plug-ins");
+@@ -323,10 +327,7 @@ mod imp {
              .build();
              camerabin.set_property("video-capture-caps", caps_video);
  
@@ -61,7 +59,7 @@ index 7209cb5..c62f256 100644
  
              self.sink_paintable.set(paintablesink).unwrap();
  
-@@ -892,6 +888,14 @@ impl Viewfinder {
+@@ -892,6 +893,14 @@ impl Viewfinder {
          if let Some(datetime) = gst::DateTime::new_now_local_time() {
              tagsetter.add_tag::<gst::tags::DateTime>(&datetime, gst::TagMergeMode::Replace);
          }
@@ -76,7 +74,7 @@ index 7209cb5..c62f256 100644
          if let Some(camera) = self.camera() {
              let device_model = camera.display_name();
              tagsetter.add_tag::<gst::tags::DeviceModel>(
-@@ -1154,6 +1158,7 @@ impl Viewfinder {
+@@ -1154,6 +1163,7 @@ impl Viewfinder {
              &capsfilter_post_decode,
          ])?;
          gst::Element::link_many([device_src, &capsfilter, &decodebin3])?;
@@ -84,13 +82,13 @@ index 7209cb5..c62f256 100644
  
          self.imp().capsfilter.set(capsfilter).unwrap();
  
-@@ -1237,6 +1242,31 @@ impl Viewfinder {
+@@ -1237,6 +1247,31 @@ impl Viewfinder {
      }
  }
  
 +/// Converts the frames and rotates them upright, following the stream's
 +/// image-orientation tag (from the camera's mounting rotation). The viewfinder
-+/// applies the tag itself, but the JPEG and video encoders don't.
++/// applies the tag itself, but the JPEG encoder doesn't.
 +fn create_orientation_filter() -> gst::Element {
 +    let bin = gst::Bin::new();
 +
@@ -116,7 +114,7 @@ index 7209cb5..c62f256 100644
  fn create_qrcode_bin() -> Result<gst::Element, glib::BoolError> {
      let bin = gst::Bin::new();
  
-@@ -1282,3 +1312,21 @@ fn create_qrcode_bin() -> Result<gst::Element, glib::BoolError> {
+@@ -1282,3 +1317,21 @@ fn create_qrcode_bin() -> Result<gst::Element, glib::BoolError> {
  
      Ok(bin.upcast())
  }

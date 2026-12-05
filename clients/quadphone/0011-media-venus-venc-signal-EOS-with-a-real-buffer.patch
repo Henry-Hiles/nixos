@@ -1,0 +1,103 @@
+From 30e6c11db2c1e1d46fb2c7c1404e6fe94d4e219c Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Fri, 4 Dec 2026 21:47:09 -0500
+Subject: [PATCH 2/2] media: venus: venc: signal EOS with a real buffer
+
+V4L2_ENC_CMD_STOP queues an empty input buffer flagged EOS, giving the
+firmware a made-up device address, 0xdeadb000. The SDM845 firmware
+rejects it with HFI_ERR_SESSION_INCORRECT_STATE_OPERATION (0x1006) and
+then crashes, and recovery fails to init HFI, leaving the video core
+unusable until reboot. Every encode that ends, such as a recording
+being stopped, triggers this.
+
+Allocate a small buffer for EOS, as the decoder does, and hand its
+address to the firmware instead. Only enter the drain state when the
+buffer was queued.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/media/platform/qcom/venus/core.h |  4 ++--
+ drivers/media/platform/qcom/venus/venc.c | 26 ++++++++++++++++++++++--
+ 2 files changed, 26 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+index 56a12d7cc..49c3436d7 100644
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -463,8 +463,8 @@ enum venus_inst_modes {
+  * @drain_active:	Drain sequence is in progress
+  * @flags:	bitmask flags describing current instance mode
+  * @dpb_ids:	DPB buffer ID's
+- * @eos_va:	kernel cookie of the buffer used to signal decoder EOS
+- * @eos_da:	device address of the buffer used to signal decoder EOS
++ * @eos_va:	kernel cookie of the buffer used to signal EOS
++ * @eos_da:	device address of the buffer used to signal EOS
+  */
+ struct venus_inst {
+ 	struct list_head list;
+diff --git a/drivers/media/platform/qcom/venus/venc.c b/drivers/media/platform/qcom/venus/venc.c
+index 79acf7c1e..d3e6bf53c 100644
+--- a/drivers/media/platform/qcom/venus/venc.c
++++ b/drivers/media/platform/qcom/venus/venc.c
+@@ -4,6 +4,7 @@
+  * Copyright (C) 2017 Linaro Ltd.
+  */
+ #include <linux/clk.h>
++#include <linux/dma-mapping.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+@@ -22,6 +23,7 @@
+ #include "pm_helpers.h"
+ 
+ #define NUM_B_FRAMES_MAX	4
++#define VENC_EOS_BUF_SIZE	SZ_4K
+ 
+ /*
+  * Three resons to keep MPLANE formats (despite that the number of planes
+@@ -546,13 +548,30 @@ venc_encoder_cmd(struct file *file, void *fh, struct v4l2_encoder_cmd *cmd)
+ 		if (!(inst->streamon_out && inst->streamon_cap))
+ 			goto unlock;
+ 
++		/*
++		 * Firmware may validate the address of the EOS buffer, so hand
++		 * it a real one rather than a made-up address.
++		 */
++		if (!inst->eos_va) {
++			inst->eos_va = dma_alloc_attrs(inst->core->dev,
++						       VENC_EOS_BUF_SIZE,
++						       &inst->eos_da, GFP_KERNEL,
++						       DMA_ATTR_NO_KERNEL_MAPPING);
++			if (!inst->eos_va) {
++				ret = -ENOMEM;
++				goto unlock;
++			}
++		}
++
+ 		fdata.buffer_type = HFI_BUFFER_INPUT;
+ 		fdata.flags |= HFI_BUFFERFLAG_EOS;
+-		fdata.device_addr = 0xdeadb000;
++		fdata.device_addr = inst->eos_da;
++		fdata.alloc_len = VENC_EOS_BUF_SIZE;
+ 
+ 		ret = hfi_session_process_buf(inst, &fdata);
+ 
+-		inst->enc_state = VENUS_ENC_STATE_DRAIN;
++		if (!ret)
++			inst->enc_state = VENUS_ENC_STATE_DRAIN;
+ 	} else if (cmd->cmd == V4L2_ENC_CMD_START) {
+ 		if (inst->enc_state == VENUS_ENC_STATE_DRAIN) {
+ 			ret = -EBUSY;
+@@ -1539,6 +1558,9 @@ static int venc_close(struct file *file)
+ 	venc_pm_get(inst);
+ 	venus_close_common(inst, file);
+ 	inst->enc_state = VENUS_ENC_STATE_DEINIT;
++	if (inst->eos_va)
++		dma_free_attrs(inst->core->dev, VENC_EOS_BUF_SIZE, inst->eos_va,
++			       inst->eos_da, DMA_ATTR_NO_KERNEL_MAPPING);
+ 	venc_pm_put(inst, false);
+ 
+ 	kfree(inst);
+-- 
+2.56.1
+

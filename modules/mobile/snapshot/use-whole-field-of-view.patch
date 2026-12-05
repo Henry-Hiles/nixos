@@ -1,7 +1,7 @@
-From 46eee329dc4ca1d5fe53600880d27ef7b0071e88 Mon Sep 17 00:00:00 2001
+From 45e38af96a300a2260c394dd7d8fd2e7e320c6d6 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 18:53:05 -0500
-Subject: [PATCH 2/2] aperture: Use the camera's whole field of view
+Subject: [PATCH 2/4] aperture: Use the camera's whole field of view
 
 Rather than the largest 16:9 size up to 1080p, which crops a 4:3 sensor,
 pick the largest size with the camera's own aspect ratio, taken from its

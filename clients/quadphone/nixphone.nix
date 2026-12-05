@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 {
   imports = [ inputs.nixphone.nixosModules.sdm845-oneplus-fajita ];
 
@@ -66,6 +66,29 @@
       # froze until the app restarted it
       name = "camss-restart-streaming-after-sleep";
       patch = ./0009-media-qcom-camss-Restart-streaming-after-system-slee.patch;
+    }
+    {
+      # Venus signalled the end of a stream with a made-up buffer address,
+      # which crashes the SDM845 firmware past recovery. The decoder fix is
+      # David Heidelberg's, on sdm845-linus. Drop once the tree has it
+      name = "venus-vdec-real-eos-buffer";
+      patch = pkgs.fetchpatch {
+        name = "venus-vdec-real-eos-buffer.patch";
+        url = "https://codeberg.org/sdm845/linux/commit/dc040bb5b3980e1d1926ebb5284d960ddd3d83ab.patch";
+        hash = "sha256-6ONsRjvKF0MUYoFxsTU/LM/pQw/wD2IEUkm+VHVc/+A=";
+      };
+    }
+    {
+      # The same for the encoder, so stopping a recording doesn't take the
+      # video core down until reboot
+      name = "venus-venc-real-eos-buffer";
+      patch = ./0011-media-venus-venc-signal-EOS-with-a-real-buffer.patch;
+    }
+    {
+      # Without the padding the encoder never returns a frame whose height
+      # isn't a multiple of 16, such as 1080 or the camera's 1748
+      name = "venus-restore-nv12-padding";
+      patch = ./0012-Revert-media-qcom-venus-drop-extra-padding-in-NV12.patch;
     }
   ];
 }
