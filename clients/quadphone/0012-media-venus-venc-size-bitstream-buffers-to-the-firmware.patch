@@ -1,0 +1,55 @@
+From 3adea0079fcb6c9b39c5ce13cf4bd8770bf7ff95 Mon Sep 17 00:00:00 2001
+From: Henry-Hiles <henry@henryhiles.com>
+Date: Sat, 5 Dec 2026 00:52:34 -0500
+Subject: [PATCH] media: venus: venc: size bitstream buffers to the firmware's
+ needs
+
+The encoder sizes its CAPTURE buffers from a guess of the compressed
+frame size, or what userspace asked for if that is larger. The SDM845
+firmware rejects any bitstream buffer smaller than its own requirement,
+roughly one byte per pixel of the 16-aligned frame:
+
+  venc_FillThisBuffer(9682): FTB offset size 0[--expected is less than
+  -12288]or allocLen 2076672 [expected is greater than 2088960] is wrong!
+
+It then takes input frames but never returns an encoded one. GStreamer
+asks for width * height, which only suffices when the height is a
+multiple of 16, so 1920x1080 stalls while 1280x720 encodes; a client
+that asks for nothing gets the guess and stalls at any size.
+
+Query the firmware's output buffer requirement once the session exists
+and allocate at least that much, as the decoder does.
+
+Signed-off-by: Henry-Hiles <henry@henryhiles.com>
+---
+ drivers/media/platform/qcom/venus/venc.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/media/platform/qcom/venus/venc.c b/drivers/media/platform/qcom/venus/venc.c
+index d3e6bf53c..c6d3f17e3 100644
+--- a/drivers/media/platform/qcom/venus/venc.c
++++ b/drivers/media/platform/qcom/venus/venc.c
+@@ -1103,6 +1103,7 @@ static int venc_queue_setup(struct vb2_queue *q,
+ {
+ 	struct venus_inst *inst = vb2_get_drv_priv(q);
+ 	struct venus_core *core = inst->core;
++	struct hfi_buffer_requirements bufreq;
+ 	unsigned int num, min = 4;
+ 	int ret;
+ 
+@@ -1176,6 +1177,12 @@ static int venc_queue_setup(struct vb2_queue *q,
+ 						    inst->width,
+ 						    inst->height);
+ 		sizes[0] = max(sizes[0], inst->output_buf_size);
++
++		ret = venus_helper_get_bufreq(inst, HFI_BUFFER_OUTPUT, &bufreq);
++		if (ret)
++			break;
++
++		sizes[0] = max(sizes[0], bufreq.size);
+ 		inst->output_buf_size = sizes[0];
+ 		break;
+ 	default:
+-- 
+2.56.1
+

@@ -85,10 +85,11 @@
       patch = ./0011-media-venus-venc-signal-EOS-with-a-real-buffer.patch;
     }
     {
-      # Without the padding the encoder never returns a frame whose height
-      # isn't a multiple of 16, such as 1080 or the camera's 1748
-      name = "venus-restore-nv12-padding";
-      patch = ./0012-Revert-media-qcom-venus-drop-extra-padding-in-NV12.patch;
+      # Bitstream buffers were smaller than the firmware accepts unless the
+      # height was a multiple of 16, so 1080p or the camera's 1748 lines
+      # never encoded
+      name = "venc-firmware-bitstream-buffer-size";
+      patch = ./0012-media-venus-venc-size-bitstream-buffers-to-the-firmware.patch;
     }
   ];
 }
