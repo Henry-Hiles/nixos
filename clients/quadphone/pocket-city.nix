@@ -69,8 +69,6 @@ let
     '';
   };
 
-  # Only the web game, not the Windows Electron around it
-  fileList = pkgs.writeText "pocket-city-files" "regex:^resources/app/";
 in
 {
   games.pocket-city = {
@@ -81,52 +79,16 @@ in
       name = "pocket-city.jpg";
       hash = "sha256-XCam5u9xs00Pdq7jpfMZPEj8MNmxy5UIgnm5t9z+008=";
     };
-    env = {
-      POCKET_CITY_HOME = "\${XDG_DATA_HOME:-$HOME/.local/share}/pocket-city";
-      POCKET_CITY_CONFIG = "\${XDG_CONFIG_HOME:-$HOME/.config}/pocket-city";
+    depot = {
+      app = 2004440;
+      depot = 2004441;
+      os = "windows";
+      # Only the web game, not the Windows Electron around it
+      files = [ "regex:^resources/app/" ];
     };
-    runtimeInputs = with pkgs; [
-      depotdownloader
-      electron
-    ];
-    update = ''
-      mkdir -p "$POCKET_CITY_HOME" "$POCKET_CITY_CONFIG"
-      user=$(cat "$POCKET_CITY_CONFIG/steam-username" 2>/dev/null || true)
-      if [ -t 0 ] && [ -z "$user" ]; then
-        read -rp "Steam username: " user
-        printf '%s\n' "$user" > "$POCKET_CITY_CONFIG/steam-username"
-      fi
-      if [ -z "$user" ]; then
-        echo "Not logged in to Steam: run pocket-city in a terminal" >&2
-        exit 1
-      fi
-      args=(-app 2004440 -depot 2004441 -os windows -dir "$POCKET_CITY_HOME" -filelist ${fileList}
-        -username "$user" -remember-password)
-
-      # From a terminal: DepotDownloader asks for the password and Steam Guard code, then keeps a token. Leave it the
-      # terminal untouched, its line prompts fail once its output goes to a pipe
-      if [ -t 0 ]; then
-        exec DepotDownloader "''${args[@]}"
-      fi
-
-      # It always logs in and compares manifests, but only prints percentages when it downloads something, so open
-      # the progress window at the first one
-      progress() {
-        if read -r first; then
-          announce
-          echo "$first" >&3
-          cat >&3
-        fi
-      }
-      # Without a terminal a login prompt has to fail, not wait forever
-      set +o pipefail
-      DepotDownloader "''${args[@]}" < /dev/null 2>&1 | tee /dev/stderr | percent | progress
-      status=''${PIPESTATUS[0]}
-      set -o pipefail
-      exit "$status"
-    '';
+    runtimeInputs = [ pkgs.electron ];
     launch = ''
-      export POCKETCITY_DIR="$POCKET_CITY_HOME/resources/app"
+      export POCKETCITY_DIR="$GAME_DIR/resources/app"
       if [ ! -f "$POCKETCITY_DIR/index.html" ]; then
         notify-send -a "Pocket City" -u critical "Pocket City isn't installed" \
           "Run pocket-city in a terminal to log in to Steam and download it"
