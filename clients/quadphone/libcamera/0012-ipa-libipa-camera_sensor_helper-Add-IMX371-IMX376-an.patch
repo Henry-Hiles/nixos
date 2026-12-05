@@ -21,7 +21,7 @@ Signed-off-by: Henry-Hiles <henry@henryhiles.com>
  1 file changed, 34 insertions(+)
 
 diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
-index 359040e..a17705e 100644
+index 359040ec..a17705ec 100644
 --- a/src/ipa/libipa/camera_sensor_helper.cpp
 +++ b/src/ipa/libipa/camera_sensor_helper.cpp
 @@ -628,6 +628,28 @@ public:

@@ -1,7 +1,7 @@
-From 9c76971d8e1efe8771229eac2ea6082fad0ca4d0 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 18:52:30 -0500
-Subject: [PATCH 1/2] libcamera: stream: Allow discrete sizes next to a range
+Subject: [PATCH] libcamera: stream: Allow discrete sizes next to a range
 
 StreamFormats::sizes() gives up when a format has more than one size
 range, unless all of them are discrete. Let a format list discrete sizes

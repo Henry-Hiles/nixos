@@ -1,27 +1,47 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
 Date: Fri, 4 Dec 2026 00:39:58 -0500
-Subject: [PATCH 09/10] libcamera: software_isp: Compute autofocus sharpness
+Subject: [PATCH] libcamera: software_isp: Compute autofocus sharpness
 
 The software ISP Af algorithm consumes SwIspStats::variance, but nothing
 computes it, so autofocus always sees 0 and never finds a peak.
 
-Accumulate the absolute horizontal second derivative of the luminance
-of consecutive samples, which peaks when the image is in focus, and
-report its mean over the samples as the variance. Luminance is
-normalised to 16 bits so the value doesn't depend on the bit depth.
+Report the mean energy of the horizontal luminance gradient across two
+samples, which peaks when the image is in focus. Luminance is normalised
+to 16 bits so the value doesn't depend on the bit depth.
 
-Based on the sharpness measure in Vasiliy Doylov's software ISP
-autofocus work.
+A plain second derivative, as in Vasiliy Doylov's software ISP autofocus
+work, is dominated by noise at the gains used indoors, so it barely
+changes with focus and autofocus locks onto noise. Shot noise grows with
+the square root of the signal, and on an IMX519 at indoor gain the
+gradient noise is about 4.3 sqrt(y), so only count d^2 above 16 y,
+(4 sqrt(y))^2. With the lens at fixed positions and the image sharpest
+at 300:
+
+  lens position        0    150    300    450    700   1200
+  second derivative  729    790    933    798    811    873
+  gradient energy   2.29M  3.60M  5.12M  2.19M  1.00M  0.49M
+
+A higher threshold leaves too few samples on a scene with little
+texture, such as a door and a plain wall, and the value then mostly
+comes from edges moving in and out of the window.
+
+Only measure the middle two thirds of the window in both directions.
+Over the whole window, with a subject in the middle and a textured
+background, focusing on the background gives about as high a value as
+focusing on the subject, and once locked on the background autofocus
+never refocuses. The line is passed to the line stats functions for
+this, as the CPU debayer runs them from several threads.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- .../internal/software_isp/swisp_stats.h       | 10 +++
- src/libcamera/software_isp/swstats_cpu.cpp    | 78 +++++++++++++------
- 2 files changed, 64 insertions(+), 24 deletions(-)
+ .../internal/software_isp/swisp_stats.h       |  10 ++
+ .../internal/software_isp/swstats_cpu.h       |  23 ++--
+ src/libcamera/software_isp/swstats_cpu.cpp    | 123 +++++++++++++-----
+ 3 files changed, 113 insertions(+), 43 deletions(-)
 
 diff --git a/include/libcamera/internal/software_isp/swisp_stats.h b/include/libcamera/internal/software_isp/swisp_stats.h
-index a0f6f4a..2b14d9e 100644
+index a0f6f4a7..2b14d9e4 100644
 --- a/include/libcamera/internal/software_isp/swisp_stats.h
 +++ b/include/libcamera/internal/software_isp/swisp_stats.h
 @@ -46,6 +46,14 @@ struct SwIspStats {
@@ -48,11 +68,90 @@ index a0f6f4a..2b14d9e 100644
  	 */
  	double variance;
  };
+diff --git a/include/libcamera/internal/software_isp/swstats_cpu.h b/include/libcamera/internal/software_isp/swstats_cpu.h
+index 61504908..8fcf111b 100644
+--- a/include/libcamera/internal/software_isp/swstats_cpu.h
++++ b/include/libcamera/internal/software_isp/swstats_cpu.h
+@@ -60,7 +60,7 @@ public:
+ 		    y >= (window_.y + window_.height))
+ 			return;
+ 
+-		(this->*stats0_)(src, stats_[statsBufferIndex]);
++		(this->*stats0_)(y, src, stats_[statsBufferIndex]);
+ 	}
+ 
+ 	void processLine2(uint32_t frame, unsigned int y, const uint8_t *src[], unsigned int statsBufferIndex = 0)
+@@ -72,13 +72,13 @@ public:
+ 		    y >= (window_.y + window_.height))
+ 			return;
+ 
+-		(this->*stats2_)(src, stats_[statsBufferIndex]);
++		(this->*stats2_)(y, src, stats_[statsBufferIndex]);
+ 	}
+ 
+ 	Signal<uint32_t, uint32_t> statsReady;
+ 
+ private:
+-	using statsProcessFn = void (SwStatsCpu::*)(const uint8_t *src[], SwIspStats &stats);
++	using statsProcessFn = void (SwStatsCpu::*)(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 	using processFrameFn = void (SwStatsCpu::*)(MappedFrameBuffer &in);
+ 
+ 	/*
+@@ -91,17 +91,17 @@ private:
+ 
+ 	int setupStandardBayerOrder(BayerFormat::Order order);
+ 	/* Bayer 8 bpp unpacked */
+-	void statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats);
++	void statsBGGR8Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 	/* Bayer 10 bpp unpacked */
+-	void statsBGGR10Line0(const uint8_t *src[], SwIspStats &stats);
++	void statsBGGR10Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 	/* Bayer 12 bpp unpacked */
+-	void statsBGGR12Line0(const uint8_t *src[], SwIspStats &stats);
++	void statsBGGR12Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 	/* Bayer 10 bpp packed */
+-	void statsBGGR10PLine0(const uint8_t *src[], SwIspStats &stats);
+-	void statsGBRG10PLine0(const uint8_t *src[], SwIspStats &stats);
++	void statsBGGR10PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
++	void statsGBRG10PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 	/* Bayer 12 bpp packed */
+-	void statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats);
+-	void statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats);
++	void statsBGGR12PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
++	void statsGBRG12PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats);
+ 
+ 	void processBayerFrame2(MappedFrameBuffer &in);
+ 
+@@ -115,6 +115,9 @@ private:
+ 	unsigned int ySkipMask_;
+ 
+ 	Rectangle window_;
++	/* Lines of the window used for the autofocus statistics */
++	unsigned int afYStart_;
++	unsigned int afYEnd_;
+ 
+ 	Size patternSize_;
+ 
 diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
-index ed1aa83..1b27de2 100644
+index ed1aa83e..0fe6b96f 100644
 --- a/src/libcamera/software_isp/swstats_cpu.cpp
 +++ b/src/libcamera/software_isp/swstats_cpu.cpp
-@@ -186,28 +186,50 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+@@ -179,6 +179,14 @@ static constexpr unsigned int kRedYMul = 77; /* 0.299 * 256 */
+ static constexpr unsigned int kGreenYMul = 150; /* 0.587 * 256 */
+ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 
++/*
++ * Squared multiple of sqrt(y) below which a squared autofocus gradient is
++ * ignored, (4 sqrt(y))^2, about the noise: measured on an IMX519 at indoor
++ * gain, the two sample luminance difference has a noise of about 4.3 sqrt(y).
++ * A higher threshold leaves too little of a scene without much texture.
++ */
++static constexpr int64_t kAfNoiseK2 = 16;
++
+ #define SWSTATS_START_LINE_STATS(pixel_t) \
+ 	pixel_t r, g, g2, b;              \
+ 	uint64_t yVal;                    \
+@@ -186,30 +194,68 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
  	uint64_t sumR = 0;                \
  	uint64_t sumG = 0;                \
  	uint64_t sumB = 0;                \
@@ -78,16 +177,31 @@ index ed1aa83..1b27de2 100644
 -	stats.sum_.g() += sumG;     \
 -	stats.sum_.b() += sumB;     \
 -	stats.numPixels_ += nSamples;
+-
+-void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
 +	uint64_t nSamples = 0;            \
 +                                          \
 +	int64_t afY0 = -1, afY1 = -1;     \
 +	uint64_t afSum = 0;               \
-+	uint64_t afSamples = 0;
++	uint64_t afSamples = 0;           \
++	/* One sample per 4 pixels */     \
++	const unsigned int afN = window_.width / 4; \
++	const unsigned int afXStart = afN / 6; \
++	const unsigned int afXEnd = afN - afN / 6; \
++	const bool afLine = y >= afYStart_ && y < afYEnd_; \
++	unsigned int afX = 0;
 +
 +/*
-+ * The autofocus sharpness is the absolute horizontal second derivative of the
-+ * luminance of consecutive samples, which peaks when the image is in focus.
-+ * Luminance is normalised to 16 bits so the value doesn't depend on bit depth.
++ * The autofocus sharpness is the energy of the horizontal luminance gradient
++ * across two samples, above a noise threshold, which peaks when the image is in
++ * focus. Shot noise grows with the square root of the signal, so the squared
++ * gradient d^2 only counts above kAfNoiseK2 * y. Without the threshold noise
++ * dominates at the gains used indoors, and the sharpness barely changes with
++ * focus. Luminance is normalised to 16 bits so the value doesn't depend on bit
++ * depth.
++ * Only the middle two thirds of the window in both directions are used, as
++ * that's where the subject usually is, and a sharp background would otherwise
++ * hide a blurry subject.
 + */
 +#define SWSTATS_ACCUMULATE_LINE_STATS(div)                           \
 +	if (r < kSaturationThreshold * (div) &&                      \
@@ -104,16 +218,19 @@ index ed1aa83..1b27de2 100644
 +	yVal += b * kBlueYMul;                                       \
 +	stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]++; \
 +                                                                     \
-+	{                                                            \
++	if (afLine && afX >= afXStart && afX < afXEnd) {             \
 +		const int64_t afY = static_cast<int64_t>(yVal / (div)); \
 +		if (afY0 >= 0) {                                     \
-+			const int64_t d = afY - 2 * afY1 + afY0;     \
-+			afSum += static_cast<uint64_t>(d < 0 ? -d : d); \
++			const int64_t d = afY - afY0;                \
++			const int64_t e = d * d - kAfNoiseK2 * afY1; \
++			if (e > 0)                                   \
++				afSum += static_cast<uint64_t>(e);   \
 +			afSamples++;                                 \
 +		}                                                    \
 +		afY0 = afY1;                                         \
 +		afY1 = afY;                                          \
-+	}
++	}                                                            \
++	afX++;
 +
 +#define SWSTATS_FINISH_LINE_STATS()   \
 +	stats.sum_.r() += sumR;       \
@@ -122,10 +239,66 @@ index ed1aa83..1b27de2 100644
 +	stats.numPixels_ += nSamples; \
 +	stats.afSum_ += afSum;        \
 +	stats.afSamples_ += afSamples;
- 
- void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
++
++void SwStatsCpu::statsBGGR8Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
  {
-@@ -407,6 +429,8 @@ void SwStatsCpu::startFrame(uint32_t frame)
+ 	const uint8_t *src0 = src[1] + window_.x;
+ 	const uint8_t *src1 = src[2] + window_.x;
+@@ -234,7 +280,7 @@ void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsBGGR10Line0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsBGGR10Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint16_t *src0 = (const uint16_t *)src[1] + window_.x;
+ 	const uint16_t *src1 = (const uint16_t *)src[2] + window_.x;
+@@ -260,7 +306,7 @@ void SwStatsCpu::statsBGGR10Line0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsBGGR12Line0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsBGGR12Line0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint16_t *src0 = (const uint16_t *)src[1] + window_.x;
+ 	const uint16_t *src1 = (const uint16_t *)src[2] + window_.x;
+@@ -286,7 +332,7 @@ void SwStatsCpu::statsBGGR12Line0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsBGGR10PLine0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsBGGR10PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint8_t *src0 = src[1] + window_.x * 5 / 4;
+ 	const uint8_t *src1 = src[2] + window_.x * 5 / 4;
+@@ -312,7 +358,7 @@ void SwStatsCpu::statsBGGR10PLine0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsGBRG10PLine0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsGBRG10PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint8_t *src0 = src[1] + window_.x * 5 / 4;
+ 	const uint8_t *src1 = src[2] + window_.x * 5 / 4;
+@@ -338,7 +384,7 @@ void SwStatsCpu::statsGBRG10PLine0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsBGGR12PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint8_t *src0 = src[1] + window_.x * 3 / 2;
+ 	const uint8_t *src1 = src[2] + window_.x * 3 / 2;
+@@ -364,7 +410,7 @@ void SwStatsCpu::statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
+-void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
++void SwStatsCpu::statsGBRG12PLine0(unsigned int y, const uint8_t *src[], SwIspStats &stats)
+ {
+ 	const uint8_t *src0 = src[1] + window_.x * 3 / 2;
+ 	const uint8_t *src1 = src[2] + window_.x * 3 / 2;
+@@ -407,6 +453,8 @@ void SwStatsCpu::startFrame(uint32_t frame)
  	for (auto &s : stats_) {
  		s.sum_ = RGB<uint64_t>({ 0, 0, 0 });
  		s.numPixels_ = 0;
@@ -134,7 +307,7 @@ index ed1aa83..1b27de2 100644
  		s.variance = 0.0;
  		s.yHistogram.fill(0);
  	}
-@@ -426,16 +450,22 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
+@@ -426,16 +474,22 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
  	if (valid) {
  		sharedStats_->sum_ = RGB<uint64_t>({ 0, 0, 0 });
  		sharedStats_->numPixels_ = 0;
@@ -159,3 +332,25 @@ index ed1aa83..1b27de2 100644
  		sharedStats_->sum_ >>= sumShift_;
  	}
  
+@@ -591,6 +645,9 @@ void SwStatsCpu::setWindow(const Rectangle &window)
+ 	window_.width = (window_.width > xShift_ ? window_.width - xShift_ : 0);
+ 	window_.width &= ~(patternSize_.width - 1);
+ 	window_.height &= ~(patternSize_.height - 1);
++
++	afYStart_ = window_.y + window_.height / 6;
++	afYEnd_ = window_.y + window_.height - window_.height / 6;
+ }
+ 
+ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+@@ -610,7 +667,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+ 		/* linePointers[0] is not used by any stats0_ functions */
+ 		linePointers[1] = src;
+ 		linePointers[2] = src + stride_;
+-		(this->*stats0_)(linePointers, stats_[0]);
++		(this->*stats0_)(window_.y + y, linePointers, stats_[0]);
+ 		src += stride_ * 2;
+ 	}
+ }
+-- 
+2.56.1
+

@@ -1,9 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry-Hiles <henry@henryhiles.com>
-Date: Fri, 4 Dec 2026 12:46:48 -0500
-Subject: [PATCH 13/13] ipa: libipa: af: Don't end a scan on a single drop
+Date: Fri, 4 Dec 2026 11:35:48 -0500
+Subject: [PATCH] ipa: libipa: af: Don't end a scan early or past the peak on
+ noise
 
-A scan ends as soon as one variance sample falls more than 10% below the
+The scan keeps stepping while the variance is within 10% of the
+maximum, to ride over noise, but it also takes every such step as the
+new best focus and its variance as the new maximum. Each step past the
+peak lowers the maximum a little, so on a slow fall-off the scan keeps
+going and settles well past the peak. Only update the best focus and
+the maximum on a new maximum, and keep the tolerance for deciding when
+to stop.
+
+The scan also ends as soon as one sample falls more than 10% below the
 maximum. A single sample can be off from the camera moving or an
 exposure change, which ends the fine scan after its first step, as
 seen here:
@@ -12,18 +21,17 @@ seen here:
   Previous step is 572 Current step is 574   Focus stats: 284.097
   (back at 572)                              Focus stats: 303.808, 319.663
 
-A 2 step lens move can't change the sharpness by 11%.
-
-End a scan only after two drops in a row.
+A 2 step lens move can't change the sharpness by 11%. End a scan only
+after two drops in a row.
 
 Signed-off-by: Henry-Hiles <henry@henryhiles.com>
 ---
- src/ipa/libipa/af.cpp | 18 +++++++++++++++++-
+ src/ipa/libipa/af.cpp | 33 +++++++++++++++++++++++++++------
  src/ipa/libipa/af.h   |  2 ++
- 2 files changed, 19 insertions(+), 1 deletion(-)
+ 2 files changed, 29 insertions(+), 6 deletions(-)
 
 diff --git a/src/ipa/libipa/af.cpp b/src/ipa/libipa/af.cpp
-index 4d3e85b..220eab6 100644
+index 22a10c3e..220eab62 100644
 --- a/src/ipa/libipa/af.cpp
 +++ b/src/ipa/libipa/af.cpp
 @@ -62,9 +62,12 @@ static constexpr uint32_t kIgnoreFrame = 10;
@@ -56,10 +64,24 @@ index 4d3e85b..220eab6 100644
  		state.focus = bestFocus_;
  		return true;
  	} else {
-@@ -181,6 +186,15 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
- 				bestFocus_ = focus_;
- 				state.maxVariance = currentVariance_;
- 			}
+@@ -170,14 +175,28 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
+ 		    -(state.maxVariance * 0.1)) {
+ 			/*
+ 			 * Positive and zero derivative:
+-			 * The variance is still increasing. The focus could be
+-			 * increased for the next comparison. Also, the max variance
+-			 * and previous focus value are updated.
++			 * The variance is still increasing, or within the noise
++			 * tolerance of the maximum. The focus could be increased
++			 * for the next comparison. The max variance and its focus
++			 * are only updated on a new maximum, otherwise each step
++			 * within the tolerance lowers the maximum and the scan
++			 * drifts past the peak.
++			 */
++			if (currentVariance_ > state.maxVariance) {
++				bestFocus_ = focus_;
++				state.maxVariance = currentVariance_;
++			}
 +			drops_ = 0;
 +			focus_ += min_step;
 +			state.focus = focus_;
@@ -68,11 +90,15 @@ index 4d3e85b..220eab6 100644
 +			 * A single drop can be noise, such as the camera moving
 +			 * or an exposure change, which would end the scan early.
 +			 * Keep scanning to see whether it lasts.
-+			 */
+ 			 */
+-			bestFocus_ = focus_;
  			focus_ += min_step;
  			state.focus = focus_;
+-			state.maxVariance = currentVariance_;
  		} else {
-@@ -190,6 +204,7 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
+ 			/*
+ 			 * Negative derivative:
+@@ -185,6 +204,7 @@ bool AfAlgorithm::afScan(af::ActiveState &state, int min_step)
  			 * variance is found. Set focus step to previous good one
  			 * then return immediately.
  			 */
@@ -80,7 +106,7 @@ index 4d3e85b..220eab6 100644
  			state.focus = bestFocus_;
  			return true;
  		}
-@@ -283,6 +298,7 @@ void AfAlgorithm::configure(af::ActiveState &state, const ControlInfoMap &lensCo
+@@ -278,6 +298,7 @@ void AfAlgorithm::configure(af::ActiveState &state, const ControlInfoMap &lensCo
  			state.focus = static_cast<uint32_t>(focusInfo.def().get<int32_t>());
  	}
  
@@ -89,7 +115,7 @@ index 4d3e85b..220eab6 100644
  
  	/*
 diff --git a/src/ipa/libipa/af.h b/src/ipa/libipa/af.h
-index 4b77621..2c649e1 100644
+index 4b77621b..2c649e10 100644
 --- a/src/ipa/libipa/af.h
 +++ b/src/ipa/libipa/af.h
 @@ -71,6 +71,8 @@ private:
