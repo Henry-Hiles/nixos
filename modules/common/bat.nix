@@ -4,5 +4,5 @@
   ...
 }:
 {
-  environment.shellAliases.cat = "${lib.getExe pkgs.bat} --theme base16";
+  environment.shellAliases.cat = "${lib.getExe pkgs.bat} --theme Nord";
 }

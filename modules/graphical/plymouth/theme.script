@@ -5,12 +5,15 @@ message_y = Window.GetHeight() * 0.75;
 
 ### BACKGROUND ###
 
-Window.SetBackgroundTopColor({{base00-dec-r}}, {{base00-dec-g}}, {{base00-dec-b}});
-Window.SetBackgroundBottomColor({{base00-dec-r}}, {{base00-dec-g}}, {{base00-dec-b}});
+Window.SetBackgroundTopColor(@background@);
+Window.SetBackgroundBottomColor(@background@);
 
 ### LOGO ###
 
-logo.image = Image("logo.png");
+# Sized to the screen: logo.png carries a transparent border so it isn't clipped while rotating,
+# so the logo itself is about half of this.
+logo.size = Math.Min(Window.GetWidth(), Window.GetHeight()) * 0.25;
+logo.image = Image("logo.png").Scale(logo.size, logo.size);
 logo.sprite = Sprite(logo.image);
 logo.sprite.SetPosition(
   center_x - (logo.image.GetWidth() / 2),
@@ -18,21 +21,11 @@ logo.sprite.SetPosition(
   1
 );
 
+# Turns a third at a time, easing in and out. Rotated every refresh (50 per second)
+# rather than from a few pre-rendered frames.
 logo.spinner_active = 1;
-logo.spinner_third = 0;
-logo.spinner_index = 0;
-logo.spinner_max_third = 32;
-logo.spinner_max = logo.spinner_max_third * 3;
-
-real_index = 0;
-for (third = 0; third < 3; third++) {
-  for (index = 0; index < logo.spinner_max_third; index++) {
-    subthird = index / logo.spinner_max_third;
-    angle = (third + ((Math.Sin(Math.Pi * (subthird - 0.5)) / 2) + 0.5)) / 3;
-    logo.spinner_image[real_index] = logo.image.Rotate(2*Math.Pi * angle);
-    real_index++;
-  }
-}
+logo.frame = 0;
+logo.frames_per_third = 64;
 
 fun activate_spinner () {
   logo.spinner_active = 1;
@@ -45,23 +38,27 @@ fun deactivate_spinner () {
 
 fun refresh_callback () {
   if (logo.spinner_active) {
-    logo.spinner_index = (logo.spinner_index + 1) % (logo.spinner_max * 2);
-    logo.sprite.SetImage(logo.spinner_image[Math.Int(logo.spinner_index / 2)]);
+    logo.frame = (logo.frame + 1) % (logo.frames_per_third * 3);
+    third = Math.Int(logo.frame / logo.frames_per_third);
+    subthird = (logo.frame % logo.frames_per_third) / logo.frames_per_third;
+    angle = (third + ((Math.Sin(Math.Pi * (subthird - 0.5)) / 2) + 0.5)) / 3;
+    logo.sprite.SetImage(logo.image.Rotate(2 * Math.Pi * angle));
   }
 }
 
 Plymouth.SetRefreshFunction(refresh_callback);
 
+
 ### PASSWORD ###
 
 prompt = null;
 bullets = null;
-bullet.image = Image.Text("•", {{base05-dec-r}}, {{base05-dec-g}}, {{base05-dec-b}});
+bullet.image = Image.Text("•", @foreground@);
 
 fun password_callback (prompt_text, bullet_count) {
   deactivate_spinner();
 
-  prompt.image = Image.Text(prompt_text, {{base05-dec-r}}, {{base05-dec-g}}, {{base05-dec-b}});
+  prompt.image = Image.Text(prompt_text, @foreground@);
   prompt.sprite = Sprite(prompt.image);
   prompt.sprite.SetPosition(
     center_x - (prompt.image.GetWidth() / 2),
@@ -96,7 +93,7 @@ fun question_callback(prompt_text, entry) {
     question = null;
     answer = null;
 
-    question.image = Image.Text(prompt_text, {{base05-dec-r}}, {{base05-dec-g}}, {{base05-dec-b}});
+    question.image = Image.Text(prompt_text, @foreground@);
     question.sprite = Sprite(question.image);
     question.sprite.SetPosition(
         center_x - (question.image.GetWidth() / 2),
@@ -104,7 +101,7 @@ fun question_callback(prompt_text, entry) {
         1
     );
 
-    answer.image = Image.Text(entry, {{base05-dec-r}}, {{base05-dec-g}}, {{base05-dec-b}});
+    answer.image = Image.Text(entry, @foreground@);
     answer.sprite = Sprite(answer.image);
     answer.sprite.SetPosition(
         center_x - (answer.image.GetWidth() / 2),
@@ -120,7 +117,7 @@ Plymouth.SetDisplayQuestionFunction(question_callback);
 message = null;
 
 fun message_callback(text) {
-    message.image = Image.Text(text, {{base05-dec-r}}, {{base05-dec-g}}, {{base05-dec-b}});
+    message.image = Image.Text(text, @foreground@);
     message.sprite = Sprite(message.image);
     message.sprite.SetPosition(
         center_x - message.image.GetWidth() / 2,

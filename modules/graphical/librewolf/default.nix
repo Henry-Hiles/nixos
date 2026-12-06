@@ -28,7 +28,7 @@
         paths = [
           (pkgs.runCommandLocal "librewolf-custom-chrome" { } ''
             mkdir $out
-            cp ${config.quad.colors { template = ./customChrome.css.mustache; }} $out/customChrome.css
+            cp ${pkgs.writeText "customChrome.css" (config.quad.fillNord (builtins.readFile ./customChrome.css))} $out/customChrome.css
             ln -s customChrome.css $out/customContent.css
           '')
           inputs.firefox-gnome-theme

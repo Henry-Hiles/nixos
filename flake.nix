@@ -92,14 +92,6 @@
       url = "git+https://codeberg.org/pastthepixels/gaypanel";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    base16 = {
-      url = "github:SenchoPens/base16.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    tinted-schemes = {
-      url = "github:tinted-theming/schemes";
-      flake = false;
-    };
     firefox-gnome-theme = {
       url = "github:rafaelmardojai/firefox-gnome-theme";
       flake = false;

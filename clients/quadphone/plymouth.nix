@@ -5,7 +5,11 @@
       XkbExtraEscButton=0x1008ff2a
     '';
     # Plymouth turns the splash off if any serial console is active, and ttyMSM0 is.
-    kernelParams = [ "plymouth.ignore-serial-consoles" ];
+    kernelParams = [
+      "plymouth.ignore-serial-consoles"
+      # TODO: temporary, writes /var/log/plymouth-debug.log to check the power button toggle
+      "plymouth.debug"
+    ];
 
     initrd.systemd = {
       # Plymouth can't take a passphrase without a keyboard; leave the prompt to unl0kr.

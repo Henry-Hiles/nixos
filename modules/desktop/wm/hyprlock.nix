@@ -34,9 +34,9 @@ let
     input-field {
       size = 300, 50
       outline_thickness = 0
-      inner_color = rgb(${config.quad.colors.base01})
-      font_color = rgb(${config.quad.colors.base05})
-      check_color = rgb(${config.quad.colors.base0D})
+      inner_color = rgb(${config.quad.nord.nord1})
+      font_color = rgb(${config.quad.nord.nord5})
+      check_color = rgb(${config.quad.nord.nord9})
       fade_on_empty = false
       ${lib.optionalString config.services.fprintd.enable "placeholder_text = $FPRINTPROMPT"}
     }

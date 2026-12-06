@@ -56,27 +56,6 @@
         "url": "https://git.federated.nexus/Henry-Hiles/app-grid"
       }
     },
-    "base16": {
-      "inputs": {
-        "fromYaml": "fromYaml",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792239470,
-        "narHash": "sha256-qIsgj5RJTE4zb3TEvX2hYAOowtt4K7ZXYz/4dQiNXIw=",
-        "owner": "SenchoPens",
-        "repo": "base16.nix",
-        "rev": "6f25db30fd031b5e4abc4731d538e76c2e268b4e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SenchoPens",
-        "repo": "base16.nix",
-        "type": "github"
-      }
-    },
     "bun2nix": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -501,22 +480,6 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "fromYaml": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1731966426,
-        "narHash": "sha256-lq95WydhbUTWig/JpqiB7oViTcHFP8Lv41IGtayokA8=",
-        "owner": "SenchoPens",
-        "repo": "fromYaml",
-        "rev": "106af9e2f715e2d828df706c386a685698f3223b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SenchoPens",
-        "repo": "fromYaml",
         "type": "github"
       }
     },
@@ -953,7 +916,6 @@
       "inputs": {
         "agenix": "agenix",
         "app-grid": "app-grid",
-        "base16": "base16",
         "continuwuity": "continuwuity",
         "cozybot": "cozybot",
         "degoog": "degoog",
@@ -978,7 +940,6 @@
         "sable": "sable",
         "sable-next": "sable-next",
         "stevia": "stevia",
-        "tinted-schemes": "tinted-schemes",
         "wrapper-manager": "wrapper-manager"
       }
     },
@@ -1126,22 +1087,6 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "tinted-schemes": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796070747,
-        "narHash": "sha256-aN2/dKjE+lLJN/2z+igmUU17+df9ayfnqeqQqQsw80E=",
-        "owner": "tinted-theming",
-        "repo": "schemes",
-        "rev": "6f92e2d42f1ecff784a7a7b2e1dc9da00a97b8b6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "tinted-theming",
-        "repo": "schemes",
         "type": "github"
       }
     },

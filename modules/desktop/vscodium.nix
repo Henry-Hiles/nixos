@@ -4,37 +4,6 @@
   pkgs,
   ...
 }:
-let
-  # base16 theme from the scheme, as a local extension (theme template from Stylix, MIT)
-  theme =
-    pkgs.runCommandLocal "vscode-base16-theme"
-      {
-        vscodeExtUniqueId = "quad.base16";
-        vscodeExtPublisher = "quad";
-        version = "0.0.0";
-        package = builtins.toJSON {
-          name = "base16";
-          displayName = "base16";
-          version = "0.0.0";
-          publisher = "quad";
-          engines.vscode = "^1.43.0";
-          contributes.themes = [
-            {
-              label = "base16";
-              uiTheme = "vs-dark";
-              path = "./themes/base16.json";
-            }
-          ];
-        };
-        passAsFile = [ "package" ];
-      }
-      ''
-        dir=$out/share/vscode/extensions/$vscodeExtUniqueId
-        mkdir -p $dir/themes
-        cp $packagePath $dir/package.json
-        cp ${config.quad.colors { template = ./vscodium-theme.json.mustache; }} $dir/themes/base16.json
-      '';
-in
 {
   environment.systemPackages = with pkgs; [
     (vscode-with-extensions.override {
@@ -60,7 +29,7 @@ in
           pkief.material-icon-theme
           vscode-extensions.golang.go
           streetsidesoftware.code-spell-checker
-          theme
+          arcticicestudio.nord-visual-studio-code
         ]
         ++ vscode-utils.extensionsFromVscodeMarketplace [
           {
@@ -147,7 +116,11 @@ in
       };
       "indentRainbow.ignoreErrorLanguages" = [ "*" ];
       "dart.runPubGetOnPubspecChanges" = "never";
-      "workbench.colorTheme" = "base16";
+      "workbench.colorTheme" = "Nord";
+      # Nord's comments are barely readable, especially over diff backgrounds
+      "editor.tokenColorCustomizations"."[Nord]".comments = "#${
+        config.quad.mixColors config.quad.nord.nord3 config.quad.nord.nord4 0.45
+      }";
       "qt-qml.qmlls.customExePath" = "${pkgs.qt6.qtdeclarative}/bin/qmlls";
       "qt-qml.doNotAskForQmllsDownload" = true;
     };
