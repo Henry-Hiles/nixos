@@ -680,17 +680,18 @@
     },
     "nix-maid": {
       "locked": {
-        "lastModified": 1795368880,
-        "narHash": "sha256-KwipEAmXRwCpFccoUXkE7bw4Rg3Fqlm0GpSVNLlvCTU=",
-        "ref": "refs/heads/master",
-        "rev": "d104b7497d15a593c3b5d6200d392320d626892a",
-        "revCount": 139,
+        "lastModified": 1796534819,
+        "narHash": "sha256-+g2rchLhEzbuufHW0o4x41nwlOMDjWYVYVNJHHe9W3Y=",
+        "ref": "quad/combined",
+        "rev": "5a2cf8eb0a5b2c69141e992a07df91aa5df4a87e",
+        "revCount": 147,
         "type": "git",
-        "url": "https://codeberg.org/viperML/nix-maid"
+        "url": "https://codeberg.org/Henry-Hiles/nix-maid"
       },
       "original": {
+        "ref": "quad/combined",
         "type": "git",
-        "url": "https://codeberg.org/viperML/nix-maid"
+        "url": "https://codeberg.org/Henry-Hiles/nix-maid"
       }
     },
     "nix2flatpak": {

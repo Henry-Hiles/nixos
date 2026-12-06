@@ -18,9 +18,15 @@
     terminal = "ptyxis";
   };
 
-  users.users.quadradical.maid.gsettings.settings.org.gnome.Ptyxis = rec {
-    default-profile-uuid = "quadradical";
-    profile-uuids = [ default-profile-uuid ];
-    Profiles.${default-profile-uuid}.palette = "nord";
-  };
+  users.users.quadradical.maid.gsettings.settings =
+    let
+      profile = "quadradical";
+    in
+    {
+      org.gnome.Ptyxis = {
+        default-profile-uuid = profile;
+        profile-uuids = [ profile ];
+      };
+      "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/${profile}/".palette = "nord";
+    };
 }
