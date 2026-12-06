@@ -96,7 +96,7 @@
       url = "github:rafaelmardojai/firefox-gnome-theme";
       flake = false;
     };
-    # TODO: remove once https://github.com/NixOS/nixpkgs/pull/548367 is merged
+    # TODO: remove once https://github.com/NixOS/nixpkgs/pull/597271 is merged
     lk-jwt-service-module = {
       url = "file+https://raw.githubusercontent.com/j0hax/nixpkgs/lk-jwt-service-restructure/nixos/modules/services/matrix/lk-jwt-service.nix";
       flake = false;

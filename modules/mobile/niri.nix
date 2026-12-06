@@ -1,18 +1,11 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  swayosdStyle = pkgs.writeText "swayosd.css" ''
-    @import url("file://${pkgs.swayosd}/etc/xdg/swayosd/style.css");
-
-    window#osd {
-      background: shade(@theme_bg_color, 1.15);
-    }
-  '';
-
   swayosd-client = lib.getExe' pkgs.swayosd "swayosd-client";
 
   stevia = pkgs.stevia.overrideAttrs (old: {
@@ -97,7 +90,7 @@ in
     spawn-at-startup "${lib.getExe pkgs.swaybg}" "-i" "${../../background.jpg}" "-m" "fill"
     spawn-at-startup "${lib.getExe pkgs.app-grid}"
     spawn-at-startup "${lib.getExe stevia}"
-    spawn-at-startup "${lib.getExe' pkgs.swayosd "swayosd-server"}" "--style" "${swayosdStyle}"
+    spawn-at-startup ${lib.concatMapStringsSep " " builtins.toJSON config.quad.swayosdServer}
     spawn-at-startup "${lib.getExe pkgs.hypridle}" "--config" "${hypridleConfig}"
 
     binds {

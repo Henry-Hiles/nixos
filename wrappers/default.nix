@@ -2,17 +2,16 @@
   pkgs,
   inputs,
   dirUtils,
+  lib,
   type,
   ...
 }:
 {
-  environment.systemPackages = [
+  environment.systemPackages = lib.optional (type == "desktop") (
     (inputs.wrapper-manager.lib {
       inherit pkgs;
       specialArgs = { inherit inputs; };
-      modules =
-        with dirUtils;
-        dirFiles ".nix" ./common ++ opt (type == "desktop") (dirFiles ".nix" ./desktop);
+      modules = dirUtils.dirFiles ".nix" ./desktop;
     }).config.build.toplevel
-  ];
+  );
 }

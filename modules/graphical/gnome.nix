@@ -39,7 +39,6 @@
     yelp
     orca
     totem
-    xterm
     evince
     decibels
     epiphany

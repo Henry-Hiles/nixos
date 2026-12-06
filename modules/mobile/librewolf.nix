@@ -33,7 +33,7 @@ in
   programs.firefox.autoConfigFiles = [
     autoconfig
     prefs
-    # Lets graphical/librewolf/customChrome.css.mustache fix things up for the mobile layout only
+    # Lets graphical/librewolf/customChrome.css fix things up for the mobile layout only
     (pkgs.writeText "quad-mobile-prefs.js" ''defaultPref("quad.mobile", true);'')
   ];
 }

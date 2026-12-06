@@ -2,8 +2,9 @@
 {
   programs.fish = {
     enable = true;
+    # programs.direnv hooks itself into fish
     interactiveShellInit = ''
-      direnv hook fish | source
+      set -g fish_greeting
       neofetch
     '';
   };

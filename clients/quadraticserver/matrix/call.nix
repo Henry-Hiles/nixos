@@ -10,7 +10,7 @@ let
   lkJwtServiceDomain = "lk-jwt.call.federated.nexus";
 in
 {
-  # TODO: remove once https://github.com/NixOS/nixpkgs/pull/548367 is merged
+  # TODO: remove once https://github.com/NixOS/nixpkgs/pull/597271 is merged
   disabledModules = [ "services/matrix/lk-jwt-service.nix" ];
   imports = [ inputs.lk-jwt-service-module.outPath ];
 

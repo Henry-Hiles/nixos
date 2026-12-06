@@ -1,13 +1,12 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 {
   programs.fht-compositor = {
-    sessionPrograms.swayosd = "${lib.getExe' pkgs.swayosd "swayosd-server"} --style ${pkgs.writeText "swayosd.css" ''
-      @import url("file://${pkgs.swayosd}/etc/xdg/swayosd/style.css");
-
-      window#osd {
-        background: shade(@theme_bg_color, 1.15);
-      }
-    ''}";
+    sessionPrograms.swayosd = lib.escapeShellArgs config.quad.swayosdServer;
 
     settings.keybinds =
       lib.mapAttrs
