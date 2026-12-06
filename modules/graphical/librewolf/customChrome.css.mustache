@@ -3,32 +3,32 @@
 @media (prefers-color-scheme: dark) {
     :root {
         /* Browser area before a page starts loading */
-        --gnome-browser-before-load-background: #2e3440;
+        --gnome-browser-before-load-background: #{{base00-hex}};
 
         /* Accent */
-        --gnome-accent-bg: #3584e4;
-        --gnome-accent: #78aeed;
+        --gnome-accent-bg: #{{base0D-hex}};
+        --gnome-accent: #{{base0D-hex}};
 
         /* Toolbars */
         --gnome-toolbar-background: var(--gnome-headerbar-background);
-        --gnome-toolbar-color: #d8dee9;
+        --gnome-toolbar-color: #{{base05-hex}};
         --gnome-toolbar-border-color: rgba(0, 0, 0, 0.36);
-        --gnome-toolbar-icon-fill: #eeeeec;
-        --gnome-inactive-toolbar-color: #919190;
+        --gnome-toolbar-icon-fill: #{{base06-hex}};
+        --gnome-inactive-toolbar-color: color-mix(in srgb, #{{base05-hex}} 60%, #{{base00-hex}});
         --gnome-inactive-toolbar-background: var(
             --gnome-inactive-headerbar-background
         );
         --gnome-inactive-toolbar-border-color: var(
             --gnome-toolbar-border-color
         );
-        --gnome-inactive-toolbar-icon-fill: #919190;
+        --gnome-inactive-toolbar-icon-fill: color-mix(in srgb, #{{base05-hex}} 60%, #{{base00-hex}});
 
         /* Sidebar */
         --gnome-sidebar-background: var(--gnome-toolbar-background);
         --gnome-inactive-sidebar-background: var(--gnome-sidebar-background);
 
         /* Menus */
-        --gnome-menu-background: #3b4252;
+        --gnome-menu-background: #{{base01-hex}};
         --gnome-menu-border-color: rgba(0, 0, 0, 0.14);
         --gnome-menu-shadow:
             0 1px 5px 1px rgba(0, 0, 0, 0.09),
@@ -37,10 +37,10 @@
         --gnome-menu-separator-color: rgba(255, 255, 255, 0.1);
 
         /* Header bar */
-        --gnome-headerbar-background: #2e3440;
+        --gnome-headerbar-background: #{{base00-hex}};
         --gnome-headerbar-border-color: var(--gnome-toolbar-border-color);
         /*		--gnome-inactive-headerbar-background: var(--gnome-browser-before-load-background);*/
-        --gnome-inactive-headerbar-background: #3b4252;
+        --gnome-inactive-headerbar-background: #{{base01-hex}};
         --gnome-inactive-headerbar-border-color: var(
             --gnome-inactive-toolbar-border-color
         );
@@ -52,7 +52,7 @@
         --gnome-button-flat-hover-background: rgba(255, 255, 255, 0.07);
         --gnome-button-flat-active-background: rgba(255, 255, 255, 0.1);
         --gnome-button-suggested-action-background: var(--gnome-accent-bg);
-        --gnome-button-destructive-action-background: #e01b24;
+        --gnome-button-destructive-action-background: #{{base08-hex}};
 
         --gnome-button-close-background: var(
             --gnome-button-flat-hover-background
@@ -64,75 +64,70 @@
             --gnome-button-active-background
         );
 
-        --gnome-toolbar-star-button: #f8e45c;
+        --gnome-toolbar-star-button: #{{base0A-hex}};
 
         /* Entries */
         --gnome-entry-background: rgba(255, 255, 255, 0.1);
-        --gnome-entry-color: #d8dee9;
-        --gnome-inactive-entry-color: #d6d6d6;
-        --gnome-focused-urlbar-border-color: rgba(
-            120,
-            174,
-            237,
-            0.5
-        ); /* Same as --gnome-accent but with opacity*/
+        --gnome-entry-color: #{{base05-hex}};
+        --gnome-inactive-entry-color: color-mix(in srgb, #{{base05-hex}} 60%, #{{base00-hex}});
+        --gnome-focused-urlbar-border-color: color-mix(in srgb, var(--gnome-accent) 50%, transparent);
 
         /* Switch */
         --gnome-switch-background: rgba(255, 255, 255, 0.15);
-        --gnome-switch-slider-background: #d2d2d2;
+        --gnome-switch-slider-background: #{{base04-hex}};
         --gnome-switch-active-background: var(--gnome-accent-bg);
-        --gnome-switch-active-slider-background: #d8dee9;
+        --gnome-switch-active-slider-background: #{{base05-hex}};
 
         /* Tabs */
         --gnome-tabbar-background: var(--gnome-headerbar-background);
         --gnome-tabbar-tab-separator-color: rgba(255, 255, 255, 0.15);
-        --gnome-tabbar-tab-hover-background: #3a404b; /* Hardcoded color */
-        --gnome-tabbar-tab-active-background: #3f4551; /* Hardcoded color */
-        --gnome-tabbar-tab-active-background-contrast: #616979; /* Hardcoded color */
-        --gnome-tabbar-tab-active-hover-background: #444a56; /* Hardcoded color */
+        --gnome-tabbar-tab-hover-background: #{{base01-hex}};
+        --gnome-tabbar-tab-active-background: #{{base02-hex}};
+        --gnome-tabbar-tab-active-background-contrast: #{{base03-hex}};
+        --gnome-tabbar-tab-active-hover-background: #{{base02-hex}};
         --gnome-inactive-tabbar-background: var(
             --gnome-inactive-headerbar-background
         );
-        --gnome-inactive-tabbar-tab-hover-background: #404857; /* Hardcoded color */
-        --gnome-inactive-tabbar-tab-active-background: #434a59; /* Hardcoded color */
+        --gnome-inactive-tabbar-tab-hover-background: #{{base01-hex}};
+        --gnome-inactive-tabbar-tab-active-background: #{{base02-hex}};
         --gnome-tab-button-background: rgba(0, 0, 0, 0.5);
         --gnome-tab-button-hover-background: rgba(0, 0, 0, 0.6);
         --gnome-tabbar-tab-identity-base-opacity: 0;
-        --gnome-tabbar-tab-needs-attetion: #546f8e;
+        --gnome-tabbar-tab-needs-attetion: #{{base0D-hex}};
     }
 
     /* Private window colors */
     :root {
-        --gnome-private-accent: #71a1db;
+        --gnome-private-accent: #{{base0E-hex}};
 
         /* Toolbars */
-        --gnome-private-toolbar-background: #1c2438;
+        --gnome-private-toolbar-background: color-mix(in srgb, #{{base00-hex}} 90%, #{{base0E-hex}});
         --gnome-private-inactive-toolbar-background: var(
             --gnome-private-toolbar-background
         );
         /* Menus */
-        --gnome-private-menu-background: #252f49;
+        --gnome-private-menu-background: color-mix(in srgb, #{{base00-hex}} 85%, #{{base0E-hex}});
         /* Header bar */
-        --gnome-private-headerbar-background: #252f49;
+        --gnome-private-headerbar-background: color-mix(in srgb, #{{base00-hex}} 85%, #{{base0E-hex}});
         --gnome-private-inactive-headerbar-background: var(
             --gnome-private-toolbar-background
         );
         /* Tabs */
-        --gnome-private-tabbar-tab-hover-background: #343e56; /* Hardcoded color */
-        --gnome-private-tabbar-tab-active-background: #343e56; /* Hardcoded color */
-        --gnome-private-tabbar-tab-active-background-contrast: #495675; /* Hardcoded color */
-        --gnome-private-tabbar-tab-active-hover-background: #414a61; /* Hardcoded color */
-        --gnome-private-inactive-tabbar-tab-hover-background: #242c3f; /* Hardcoded color */
-        --gnome-private-inactive-tabbar-tab-active-background: #272e41; /* Hardcoded color */
+        --gnome-private-tabbar-tab-hover-background: color-mix(in srgb, #{{base00-hex}} 78%, #{{base0E-hex}});
+        --gnome-private-tabbar-tab-active-background: color-mix(in srgb, #{{base00-hex}} 78%, #{{base0E-hex}});
+        --gnome-private-tabbar-tab-active-background-contrast: color-mix(in srgb, #{{base00-hex}} 65%, #{{base0E-hex}});
+        --gnome-private-tabbar-tab-active-hover-background: color-mix(in srgb, #{{base00-hex}} 72%, #{{base0E-hex}});
+        --gnome-private-inactive-tabbar-tab-hover-background: color-mix(in srgb, #{{base00-hex}} 88%, #{{base0E-hex}});
+        --gnome-private-inactive-tabbar-tab-active-background: color-mix(in srgb, #{{base00-hex}} 88%, #{{base0E-hex}});
 
         /* Text color for Firefox Logo in new private tab */
-        --gnome-private-wordmark: #fbfbfe;
+        --gnome-private-wordmark: #{{base06-hex}};
 
         /* New private tab background */
-        --gnome-private-in-content-page-background: #1c2438;
+        --gnome-private-in-content-page-background: color-mix(in srgb, #{{base00-hex}} 90%, #{{base0E-hex}});
 
         /* Private browsing info box */
-        --gnome-private-text-primary-color: #fbfbfe;
+        --gnome-private-text-primary-color: #{{base06-hex}};
     }
 }
 

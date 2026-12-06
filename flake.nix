@@ -57,10 +57,6 @@
       url = "git+https://git.sable.moe/SableClient/sable-next?ref=v26.12.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    stylix = {
-      url = "github:danth/stylix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     matrixoidc = {
       url = "git+https://git.federated.nexus/Henry-Hiles/matrixoidc?ref=kanidm";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -95,6 +91,14 @@
     gaypanel = {
       url = "git+https://codeberg.org/pastthepixels/gaypanel";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    base16 = {
+      url = "github:SenchoPens/base16.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    tinted-schemes = {
+      url = "github:tinted-theming/schemes";
+      flake = false;
     };
     firefox-gnome-theme = {
       url = "github:rafaelmardojai/firefox-gnome-theme";

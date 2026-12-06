@@ -26,7 +26,11 @@
       pkgs.symlinkJoin {
         name = "firefox-gnome-theme";
         paths = [
-          ./.
+          (pkgs.runCommandLocal "librewolf-custom-chrome" { } ''
+            mkdir $out
+            cp ${config.quad.colors { template = ./customChrome.css.mustache; }} $out/customChrome.css
+            ln -s customChrome.css $out/customContent.css
+          '')
           inputs.firefox-gnome-theme
         ];
       }

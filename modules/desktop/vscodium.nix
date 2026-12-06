@@ -1,8 +1,40 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }:
+let
+  # base16 theme from the scheme, as a local extension (theme template from Stylix, MIT)
+  theme =
+    pkgs.runCommandLocal "vscode-base16-theme"
+      {
+        vscodeExtUniqueId = "quad.base16";
+        vscodeExtPublisher = "quad";
+        version = "0.0.0";
+        package = builtins.toJSON {
+          name = "base16";
+          displayName = "base16";
+          version = "0.0.0";
+          publisher = "quad";
+          engines.vscode = "^1.43.0";
+          contributes.themes = [
+            {
+              label = "base16";
+              uiTheme = "vs-dark";
+              path = "./themes/base16.json";
+            }
+          ];
+        };
+        passAsFile = [ "package" ];
+      }
+      ''
+        dir=$out/share/vscode/extensions/$vscodeExtUniqueId
+        mkdir -p $dir/themes
+        cp $packagePath $dir/package.json
+        cp ${config.quad.colors { template = ./vscodium-theme.json.mustache; }} $dir/themes/base16.json
+      '';
+in
 {
   environment.systemPackages = with pkgs; [
     (vscode-with-extensions.override {
@@ -28,7 +60,7 @@
           pkief.material-icon-theme
           vscode-extensions.golang.go
           streetsidesoftware.code-spell-checker
-          arcticicestudio.nord-visual-studio-code
+          theme
         ]
         ++ vscode-utils.extensionsFromVscodeMarketplace [
           {
@@ -115,7 +147,7 @@
       };
       "indentRainbow.ignoreErrorLanguages" = [ "*" ];
       "dart.runPubGetOnPubspecChanges" = "never";
-      "workbench.colorTheme" = "Nord";
+      "workbench.colorTheme" = "base16";
       "qt-qml.qmlls.customExePath" = "${pkgs.qt6.qtdeclarative}/bin/qmlls";
       "qt-qml.doNotAskForQmllsDownload" = true;
     };
