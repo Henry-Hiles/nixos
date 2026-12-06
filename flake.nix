@@ -35,7 +35,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixphone = {
-      url = "git+https://codeberg.org/nixphone/nixphone?ref=quad/nexus";
+      url = "git+https://codeberg.org/nixphone/nixphone?ref=quad/combined";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     continuwuity = {

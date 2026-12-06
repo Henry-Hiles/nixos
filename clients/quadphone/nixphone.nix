@@ -2,20 +2,6 @@
 {
   imports = [ inputs.nixphone.nixosModules.sdm845-oneplus-fajita ];
 
-  # TODO: Upstream to nixphone
-  boot.initrd = {
-    availableKernelModules = [
-      "dispcc_sdm845"
-      "gpucc_sdm845"
-    ];
-    # msm can bring the GPU up while still in the initrd, depending on timing
-    extraFirmwarePaths = [
-      "qcom/a630_sqe.fw.zst"
-      "qcom/a630_gmu.bin.zst"
-      "qcom/sdm845/OnePlus/enchilada/a630_zap.mbn.zst"
-    ];
-  };
-
   boot.kernelPatches = [
     {
       # Display off with IPA initialised hangs the next APPS power collapse

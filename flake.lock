@@ -723,16 +723,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796275232,
-        "narHash": "sha256-T/mteJ2OR8VStWqs3UA9nOAR5Wse9EJsni6nSFd7OlY=",
-        "ref": "quad/nexus",
-        "rev": "1a01e0f7176923136e16468b7d4219b5a7d99525",
-        "revCount": 57,
+        "lastModified": 1796535485,
+        "narHash": "sha256-D9HNLGEN7BWKrQC+SbWrEWf9vVYIfhsTewS3xwb5GuQ=",
+        "ref": "quad/combined",
+        "rev": "1b6bf8fad33edfb802fe163058f19be0e4c65679",
+        "revCount": 63,
         "type": "git",
         "url": "https://codeberg.org/nixphone/nixphone"
       },
       "original": {
-        "ref": "quad/nexus",
+        "ref": "quad/combined",
         "type": "git",
         "url": "https://codeberg.org/nixphone/nixphone"
       }
