@@ -2,7 +2,6 @@
 {
   imports = [
     inputs.stylix.nixosModules.stylix
-    inputs.home-manager.nixosModules.home-manager
   ];
   stylix = {
     enable = true;
@@ -15,7 +14,7 @@
       qt.enable = false;
       plymouth = {
         enable = true;
-        logo = ./logo.png;
+        logo = ../../logo.png;
       };
       fontconfig.enable = false;
       font-packages.enable = false;

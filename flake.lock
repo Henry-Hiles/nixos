@@ -681,26 +681,6 @@
         "type": "gitlab"
       }
     },
-    "home-manager": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796442876,
-        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "type": "github"
-      }
-    },
     "libfprint-goodixqsee": {
       "flake": false,
       "locked": {
@@ -1110,7 +1090,6 @@
         "flake-parts": "flake-parts_5",
         "gadgetfs": "gadgetfs",
         "gaypanel": "gaypanel",
-        "home-manager": "home-manager",
         "libfprint-goodixqsee": "libfprint-goodixqsee",
         "lk-jwt-service-module": "lk-jwt-service-module",
         "matrixoidc": "matrixoidc",
