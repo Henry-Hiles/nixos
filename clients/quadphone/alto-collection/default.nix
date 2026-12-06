@@ -1,4 +1,4 @@
-{ pkgs, steamIcon, ... }:
+{ pkgs, ... }:
 let
   # Unity only has a Mac and a Windows build of the collection. It's a Mono build though, so its data runs on the Linux
   # player of the same Unity version, through FEX. The Mac data rather than the Windows one: that only has Direct3D
@@ -65,12 +65,8 @@ in
   games.alto-collection = {
     desktopName = "The Alto Collection";
     comment = "Alto's Adventure and Alto's Odyssey";
-    icon = steamIcon {
-      app = 2837600;
-      hash = "945a60abe33279b87e1552b0401e920751c41b51";
-      sha256 = "sha256-OVqmEgA/OKp5pifdAxOZnX3BIYr5Rg/fMc4SetGCuXI=";
-      size = 48;
-    };
+    # The Mac app's own icon (PlayerIcon.icns), scaled down from 512px. Steam's client icon only goes up to 48px
+    icon = ./icon.png;
     depot = {
       app = 2837600;
       depot = 2837602;
