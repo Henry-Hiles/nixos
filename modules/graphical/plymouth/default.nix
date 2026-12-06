@@ -32,7 +32,16 @@ in
     plymouth = {
       enable = true;
       package = pkgs.plymouth.overrideAttrs (old: {
-        patches = old.patches or [ ] ++ [ ./retain-splash-free-frame-timeout.patch ];
+        patches = old.patches or [ ] ++ [
+          # Quitting with --retain-splash crashes, as the frame timer outlives the splash
+          # TODO: drop once https://gitlab.freedesktop.org/plymouth/plymouth/-/merge_requests/526 is in a release
+          (pkgs.fetchpatch {
+            name = "ply-boot-splash-stop-frame-updates-when-freeing.patch";
+            url = "https://gitlab.freedesktop.org/plymouth/plymouth/-/commit/ccd0f454a28417282e5f87f7a1186c0b393d2b12.patch";
+            includes = [ "src/libply-splash-core/ply-boot-splash.c" ];
+            hash = "sha256-ta6dYUbokC1PLIuu31EJnf0drrMTgaSdDJNRh9u8Z5Y=";
+          })
+        ];
       });
       theme = "quad";
       themePackages = [
