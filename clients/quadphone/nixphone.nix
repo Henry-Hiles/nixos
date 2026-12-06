@@ -83,5 +83,25 @@
       name = "venc-rate-control-by-frame-rate";
       patch = ./0013-media-venus-venc-rate-control-by-the-frame-rate-not-.patch;
     }
+    {
+      # The battery charge current was fixed at 1A, ignoring the 1.8A the
+      # battery node allows
+      name = "qcom-smbx-battery-charge-current";
+      patch = ./0014-power-supply-qcom_smbx-Use-the-battery-s-charge-curr.patch;
+    }
+    {
+      # The input current only followed APSD (1.5A at most), not the 3A a
+      # Type-C or PD charger offers
+      name = "qcom-smbx-typec-current-limit";
+      patch = ./0015-power-supply-qcom_smbx-Use-the-Type-C-port-s-current.patch;
+    }
+    {
+      name = "pmi8998-charger-binding-power-supplies";
+      patch = ./0016-dt-bindings-power-supply-qcom-pmi8998-charger-Allow-.patch;
+    }
+    {
+      name = "sdm845-oneplus-charger-supplied-by-typec";
+      patch = ./0017-arm64-dts-qcom-sdm845-oneplus-Supply-the-charger-fro.patch;
+    }
   ];
 }

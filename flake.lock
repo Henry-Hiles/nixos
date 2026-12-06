@@ -601,11 +601,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796494325,
-        "narHash": "sha256-mu+rD7Czp2LvfcbWm+XQrvcLaL5sG4aKmi2CfhMXQxE=",
+        "lastModified": 1796540988,
+        "narHash": "sha256-B+aQR2UOPTdD2Qe4a+eO7OzZ67cBEx7tSA7wydiy/yE=",
         "ref": "refs/heads/main",
-        "rev": "ea0eebf4e848105c2d254e43e209bb6af1b1f48b",
-        "revCount": 1358,
+        "rev": "2c5093d28c780daffd5ac4e96985faf4dffd7ed3",
+        "revCount": 1360,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -880,11 +880,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796344020,
-        "narHash": "sha256-klOGRmixPxQOMgDgmfyBHYSOwCX0GAVJLshXYo9QktM=",
+        "lastModified": 1796593988,
+        "narHash": "sha256-FdqLfZUgSPntYfIzDVhKnA6vLFTfS3ZZTohTGNUrQJU=",
         "ref": "refs/heads/main",
-        "rev": "24d9a6ae7233447acaef937d3633089c5673b678",
-        "revCount": 2,
+        "rev": "cba9bc867ded7d3f663d4ca8c5c7ecff6e17db4c",
+        "revCount": 4,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/qseecom-supplicant"
       },
@@ -900,11 +900,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796402940,
-        "narHash": "sha256-VmSMnljFrTx81hgvLnohqDH+Wl5TvN35Gr+BEZHE244=",
+        "lastModified": 1796591058,
+        "narHash": "sha256-YOCy0sr53q/QZIY0TIYwmWnnTSzluYuT6iDHOJw+058=",
         "ref": "refs/heads/main",
-        "rev": "2bb0a4cdd246b3ed848399248c371707f7d1dd98",
-        "revCount": 25,
+        "rev": "b6a4cb2d314e13cf882df069fd25462f6fe498d7",
+        "revCount": 27,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
