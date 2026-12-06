@@ -22,5 +22,8 @@
     };
   };
 
-  hardware.cpu.amd.updateMicrocode = true;
+  hardware = {
+    amdgpu.initrd.enable = true;
+    cpu.amd.updateMicrocode = true;
+  };
 }
