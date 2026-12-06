@@ -43,11 +43,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794892850,
-        "narHash": "sha256-7kOT7EWzzNnKvuuPkTx9HciJ7Kd1ZrUbZJcwKgqq+w0=",
+        "lastModified": 1796527078,
+        "narHash": "sha256-kT24qmkhM5NHZx6mA31mXQtuly6NvnfX9TiYBddjUis=",
         "ref": "refs/heads/main",
-        "rev": "ab0704e682c8b394edbec55c2b7b83d1601f7da8",
-        "revCount": 4,
+        "rev": "b4ce2d362f7184d03b0a74a5d6b48ff4e4730050",
+        "revCount": 5,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/app-grid"
       },
@@ -688,11 +688,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796401240,
-        "narHash": "sha256-glxniXYcE4w6t5i0SSfl2iRT1iNcT6n4J52KEZayFDA=",
+        "lastModified": 1796442876,
+        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "d1cf0f656eb69a0d2806b8ca8c58eeaabb71de7c",
+        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
         "type": "github"
       },
       "original": {
@@ -761,11 +761,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796425502,
-        "narHash": "sha256-/2VPKe0czkr9PCbFiUMzeYeb1EBG4T2IxUsiIv2t0jw=",
+        "lastModified": 1796494325,
+        "narHash": "sha256-mu+rD7Czp2LvfcbWm+XQrvcLaL5sG4aKmi2CfhMXQxE=",
         "ref": "refs/heads/main",
-        "rev": "603f83a86a83287f5efe0a0a7b261b78d3ba4b71",
-        "revCount": 1347,
+        "rev": "ea0eebf4e848105c2d254e43e209bb6af1b1f48b",
+        "revCount": 1358,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
