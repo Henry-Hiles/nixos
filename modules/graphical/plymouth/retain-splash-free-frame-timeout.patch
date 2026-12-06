@@ -1,0 +1,25 @@
+--- a/src/libply-splash-core/ply-boot-splash.c
++++ b/src/libply-splash-core/ply-boot-splash.c
+@@ -399,6 +399,8 @@
+         }
+ }
+ 
++static void on_new_frame (ply_boot_splash_t *splash);
++
+ void
+ ply_boot_splash_free (ply_boot_splash_t *splash)
+ {
+@@ -413,6 +415,13 @@
+                                                                   ply_boot_splash_update_progress, splash);
+                 }
+ 
++                /* Quitting with --retain-splash frees the splash without hiding it first, so the
++                 * frame timeout is still armed and would fire on the freed splash. */
++                if (splash->is_shown)
++                        ply_event_loop_stop_watching_for_timeout (splash->loop,
++                                                                  (ply_event_loop_timeout_handler_t)
++                                                                  on_new_frame, splash);
++
+                 ply_event_loop_stop_watching_for_exit (splash->loop, (ply_event_loop_exit_handler_t)
+                                                        ply_boot_splash_detach_from_event_loop,
+                                                        splash);

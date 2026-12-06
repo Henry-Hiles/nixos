@@ -31,6 +31,9 @@ in
   boot = {
     plymouth = {
       enable = true;
+      package = pkgs.plymouth.overrideAttrs (old: {
+        patches = old.patches or [ ] ++ [ ./retain-splash-free-frame-timeout.patch ];
+      });
       theme = "quad";
       themePackages = [
         (pkgs.runCommand "plymouth-theme-quad" { nativeBuildInputs = [ pkgs.buildPackages.imagemagick ]; } ''
