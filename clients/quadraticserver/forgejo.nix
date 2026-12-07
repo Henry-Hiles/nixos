@@ -15,6 +15,7 @@ in
     let
       domain = "git.federated.nexus";
       socket = "/run/forgejo/socket";
+      iocaineSocket = "/run/iocaine/socket";
     in
     {
       kanidm.provision.systems.oauth2.${client} = {
@@ -64,22 +65,54 @@ in
         };
       };
 
-      # We may want to include regular commits, e.g. https://git.federated.nexus/Henry-Hiles/nixos/commit/21373eed250ba70ff195258d3b5a4fe039f72779, but currently this doesn't seem needed
       caddy.virtualHosts."${domain}".extraConfig = ''
-        respond /robots.txt <<EOF
-          User-agent: *
-          Disallow: /*/*/*/commit*
-          EOF 200
-
-        @commitAnonymous {
-          path_regexp commit ^/[^/]+/[^/]+/[^/]+/commit(?:/.*)?$
-          not header_regexp Cookie "(^|;[[:space:]]*)session=[^;]+(;|$)"
+        # Every response sets this, so a browser navigating within the site always sends it back.
+        # Crawlers claim same-origin navigation without it, as they drop cookies between requests
+        header +Set-Cookie "seen=1; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
+        @cookieless {
+          header Sec-Fetch-Site same-origin
+          header Sec-Fetch-Mode navigate
+          not header_regexp Cookie "(^|;[[:space:]]*)seen="
         }
 
-        redir @commitAnonymous /user/login?redirect_to={uri} 302
+        @iocaine method GET HEAD
 
-        reverse_proxy unix/${socket}
+        # route keeps this order; Caddy would otherwise run route before respond
+        route {
+          respond /robots.txt <<EOF
+            User-agent: *
+            Disallow: /*/*/*/commit*
+            EOF 200
+
+          request_header -X-Iocaine-Decision
+          request_header @cookieless X-Iocaine-Decision garbage
+
+          reverse_proxy @iocaine unix/${iocaineSocket} {
+            @fallthrough status 421
+            handle_response @fallthrough {
+              reverse_proxy unix/${socket}
+            }
+          }
+          reverse_proxy unix/${socket}
+        }
       '';
+
+      iocaine = {
+        enable = true;
+        settings = {
+          server.default = {
+            bind = iocaineSocket;
+            unix-socket-access = "group";
+            mode = "http";
+            use.handler-from = "default";
+          };
+          handler.default = {
+            language = "roto";
+            # Lets Caddy mark requests as garbage
+            config.trusted-decision-header = "X-Iocaine-Decision";
+          };
+        };
+      };
     };
 
   systemd = {
