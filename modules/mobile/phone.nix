@@ -61,10 +61,17 @@
   };
 
   # A sensor claimed while iio-sensor-proxy was still opening it (quadshell's
-  # monitor-sensor, at boot) was never started, so auto-rotate got no readings
-  # TODO: Upstream
+  # monitor-sensor, at boot) was never started, so auto-rotate got no readings.
+  # Drop once https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/-/merge_requests/415
+  # is in a release
   hardware.sensor.iio.package = pkgs.iio-sensor-proxy.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./iio-sensor-proxy-start-early-claims.patch ];
+    patches = (old.patches or [ ]) ++ [
+      (pkgs.fetchpatch {
+        name = "iio-sensor-proxy-setup-sensors-before-dbus.patch";
+        url = "https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/-/commit/a0d7a3568140ec418c89de2ea01090d114b8edd6.patch";
+        hash = "sha256-nce81Y7M7xb9l82DcxbKn3HOpRciup6LBWR/j/Q4EBU=";
+      })
+    ];
   });
 
   systemd = {
