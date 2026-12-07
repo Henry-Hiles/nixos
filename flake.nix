@@ -38,6 +38,10 @@
       url = "git+https://codeberg.org/nixphone/nixphone?ref=quad/combined";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    linux-quad = {
+      url = "git+https://gitlab.com/Henry-Hiles/linux?ref=quad/7.4&shallow=1";
+      flake = false;
+    };
     continuwuity = {
       url = "git+https://forgejo.ellis.link/Henry-Hiles/continuwuity?ref=quad/feat/better-relations";
       inputs.nixpkgs.follows = "nixpkgs";

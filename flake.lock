@@ -558,6 +558,24 @@
         "url": "https://gitlab.freedesktop.org/Henry-Hiles/libfprint"
       }
     },
+    "linux-quad": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796578347,
+        "narHash": "sha256-BesbH1ZqKENnPZhhqObH1kncrnuFXwoBwLdPQmll27M=",
+        "ref": "quad/7.4",
+        "rev": "7b8a047c392335451e12887e855b87efe0f64002",
+        "shallow": true,
+        "type": "git",
+        "url": "https://gitlab.com/Henry-Hiles/linux"
+      },
+      "original": {
+        "ref": "quad/7.4",
+        "shallow": true,
+        "type": "git",
+        "url": "https://gitlab.com/Henry-Hiles/linux"
+      }
+    },
     "lk-jwt-service-module": {
       "flake": false,
       "locked": {
@@ -927,6 +945,7 @@
         "gadgetfs": "gadgetfs",
         "gaypanel": "gaypanel",
         "libfprint-goodixqsee": "libfprint-goodixqsee",
+        "linux-quad": "linux-quad",
         "lk-jwt-service-module": "lk-jwt-service-module",
         "matrixoidc": "matrixoidc",
         "nexus": "nexus",
