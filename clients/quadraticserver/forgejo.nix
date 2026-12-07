@@ -16,6 +16,93 @@ in
       domain = "git.federated.nexus";
       socket = "/run/forgejo/socket";
       iocaineSocket = "/run/iocaine/socket";
+
+      disallowed = {
+        enforced = [
+          "/explore/*?*"
+          "/repo/create"
+          "/repo/migrate"
+          "/org/create"
+          "/*/*/fork"
+          "/*/*/watchers"
+          "/*/*/stargazers"
+          "/*/*/forks"
+          "/*/*/src/"
+          "/*/*/blame/"
+          "/*/*/commit/"
+          "/*/*/commits/"
+          "/*/*/tags"
+          "/*/*/graph"
+          "/*/*/branches"
+          "/*/*/compare"
+          "/*/*/lastcommit/"
+          "/*/*/activity"
+          "/*/*/activity_author_data"
+          "/*/*/actions"
+          "/*/*/projects"
+          "/*/*/labels"
+          "/*/*/milestones"
+          "/*/*/find/"
+          "/*/*/tree-list/"
+          "/*/*/search/"
+          "/*/-/code"
+          "/*/*/issues/new"
+          "/*/*/issues?*"
+          "/*/*/pulls?*"
+          "/*/*/pulls/*/files"
+          "/*/*/pulls/*/commits"
+          "/*/*/archive/"
+          "/*lang=*"
+          "/*redirect_to=*"
+          "/*tab=*"
+          "/*q=*"
+          "/*sort=*"
+          "/*repo-search-archived=*"
+        ];
+        exempt = [
+          "/api/"
+          "/avatars/"
+          "/user/"
+          "/swagger.*.json"
+          "/*/*/raw/"
+          "/*/*/media/"
+          "/*/*/rss/branch/"
+          "/*/*/atom/branch/"
+          "/attachments/"
+          "/*/*/attachments/"
+          "/*/*/issues/*/attachments/"
+          "/*/*/pulls/*/attachments/"
+          "/*/*/releases/attachments"
+          "/*/*/releases/download"
+          "/*.bundle$"
+          "/*.patch$"
+          "/*.diff$"
+          "/*.atom$"
+          "/*.rss$"
+        ];
+      };
+
+      robotsTxt = pkgs.writeTextDir "robots.txt" ''
+        User-agent: *
+        ${lib.concatMapStrings (path: "Disallow: ${path}\n") (disallowed.enforced ++ disallowed.exempt)}
+      '';
+
+      # robots.txt patterns as one regex: * matches anything, and a trailing $ anchors the end
+      robotsRegex =
+        patterns:
+        let
+          toRegex =
+            pattern:
+            lib.concatMapStringsSep ".*" lib.escapeRegex (lib.splitString "*" (lib.removeSuffix "$" pattern))
+            + lib.optionalString (lib.hasSuffix "$" pattern) "$";
+        in
+        "^(?:${lib.concatMapStringsSep "|" toRegex patterns})";
+
+      # iocaine's AI crawler list, without the link previewers and search indexers on it
+      aiRobots = pkgs.runCommand "ai-robots.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        jq 'del(.facebookexternalhit, .Applebot, .Bravebot, .PetalBot)' \
+          ${config.services.iocaine.package.src}/iocaine-label/assets/robots.json > $out
+      '';
     in
     {
       kanidm.provision.systems.oauth2.${client} = {
@@ -65,6 +152,11 @@ in
         };
       };
 
+      caddy.package = pkgs.caddy.withPlugins {
+        plugins = [ "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6" ];
+        hash = "sha256-yGAm17xLjyGVPXuxHfFmaEBsYZf+BxPEF/YVSGAaDy0=";
+      };
+
       caddy.virtualHosts."${domain}".extraConfig = ''
         # Every response sets this, so a browser navigating within the site always sends it back.
         # Crawlers claim same-origin navigation without it, as they drop cookies between requests
@@ -75,19 +167,41 @@ in
           not header_regexp Cookie "(^|;[[:space:]]*)seen="
         }
 
+        # Bots fetching what robots.txt disallows, which link previews do too, so this is rate limited.
+        # Browsers, logged in users and API clients are exempt
+        @ignoresRobots {
+          not header Sec-Fetch-Mode *
+          not header Authorization *
+          not header_regexp Cookie "(^|;[[:space:]]*)session="
+          vars_regexp {uri} `${robotsRegex disallowed.enforced}`
+          not vars_regexp {uri} `${robotsRegex disallowed.exempt}`
+        }
+
         @iocaine method GET HEAD
 
-        # route keeps this order; Caddy would otherwise run route before respond
+        # route keeps this order; Caddy would otherwise run route before handle
         route {
-          respond /robots.txt <<EOF
-            User-agent: *
-            Disallow: /*/*/*/commit*
-            EOF 200
+          handle /robots.txt {
+            root * ${robotsTxt}
+            file_server
+          }
+
+          # Responds 429 past the limit
+          rate_limit @ignoresRobots {
+            zone ignores-robots {
+              key {remote_host}
+              events 30
+              window 1m
+            }
+          }
 
           request_header -X-Iocaine-Decision
           request_header @cookieless X-Iocaine-Decision garbage
 
           reverse_proxy @iocaine unix/${iocaineSocket} {
+            # Turns off iocaine's check for fake browsers, which also catches search engines claiming Chrome.
+            # It's the only thing reading this. Fake browsers are left to the cookie check and the rate limit
+            header_up X-Forwarded-Proto http
             @fallthrough status 421
             handle_response @fallthrough {
               reverse_proxy unix/${socket}
@@ -108,8 +222,11 @@ in
           };
           handler.default = {
             language = "roto";
-            # Lets Caddy mark requests as garbage
-            config.trusted-decision-header = "X-Iocaine-Decision";
+            config = {
+              # Lets Caddy mark requests as garbage
+              trusted-decision-header = "X-Iocaine-Decision";
+              ai-robots-txt-path = "${aiRobots}";
+            };
           };
         };
       };
