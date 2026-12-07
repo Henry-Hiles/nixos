@@ -60,6 +60,13 @@
     });
   };
 
+  # A sensor claimed while iio-sensor-proxy was still opening it (quadshell's
+  # monitor-sensor, at boot) was never started, so auto-rotate got no readings
+  # TODO: Upstream
+  hardware.sensor.iio.package = pkgs.iio-sensor-proxy.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./iio-sensor-proxy-start-early-claims.patch ];
+  });
+
   systemd = {
     # Wake from suspend for calls and texts
     services.ModemManager.serviceConfig.ExecStart = [
