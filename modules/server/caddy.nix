@@ -1,5 +1,14 @@
 { lib, ... }:
 {
+  # Compress every vhost (zstd, falling back to gzip)
+  options.services.caddy.virtualHosts = lib.mkOption {
+    type = lib.types.attrsOf (
+      lib.types.submodule {
+        config.extraConfig = lib.mkBefore "encode";
+      }
+    );
+  };
+
   config = {
     systemd = {
       services = {

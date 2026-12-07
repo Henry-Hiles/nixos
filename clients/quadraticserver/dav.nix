@@ -19,7 +19,6 @@
       };
 
       caddy.virtualHosts."${domain}".extraConfig = ''
-        encode zstd gzip
         header {
             -Server
             -X-Powered-By
