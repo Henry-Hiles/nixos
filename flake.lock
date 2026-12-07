@@ -93,11 +93,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796430607,
-        "narHash": "sha256-glVVbDFFBVJCKlfoYqODxFbfx7ACzSF0S0kG6i/PDBw=",
+        "lastModified": 1796671899,
+        "narHash": "sha256-et3fmmX35aTY1s8xQlnsID9lNN7b2pmEek0ei8rjzuk=",
         "ref": "quad/feat/better-relations",
-        "rev": "e204fdc56541bd0c88a3f288b4b5f979620878ba",
-        "revCount": 8434,
+        "rev": "784666443376ef79872f4e70c643f950f5c3e201",
+        "revCount": 8435,
         "type": "git",
         "url": "https://forgejo.ellis.link/Henry-Hiles/continuwuity"
       },
@@ -172,11 +172,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796026689,
-        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
+        "lastModified": 1796676218,
+        "narHash": "sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
+        "rev": "4c5311618475463ea759d4a6f8db95e135e665e4",
         "type": "github"
       },
       "original": {
@@ -619,11 +619,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796658668,
-        "narHash": "sha256-Y8icg/n+UOXSxoAZT9ZQM7Fr64IOdJ5MGEDwC7psdXQ=",
+        "lastModified": 1796678571,
+        "narHash": "sha256-/o+V2fhKPZSSzVVHyvwuZtS+Ct8We0+lrGVcB3Dets8=",
         "ref": "refs/heads/main",
-        "rev": "e53e7e9e847314839fba25ba83bac02dccfe9268",
-        "revCount": 1363,
+        "rev": "f0c19144d34fa0bb5391410c2cab502bc0219c07",
+        "revCount": 1366,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
