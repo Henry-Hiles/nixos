@@ -5,6 +5,7 @@
   ...
 }:
 let
+  cfg = config.quad.dns;
   knot = config.services.knot.package;
 
   addresses = map (
@@ -28,17 +29,13 @@ let
   # Knot ignores it and keeps its own (unixtime) serial in the journal.
   header = ''
     $TTL 300
-    @ SOA ns1.federated.nexus. henry.henryhiles.com. 1 3600 900 1209600 300
+    @ SOA ${cfg.primary.name}. henry.henryhiles.com. 1 3600 900 1209600 300
 
-    @ NS ns1.federated.nexus.
-    @ NS ns2.he.net.
-    @ NS ns3.he.net.
-    @ NS ns4.he.net.
-    @ NS ns5.he.net.
-  '';
+  ''
+  + lib.concatMapStrings (name: "@ NS ${name}.\n") ([ cfg.primary.name ] ++ cfg.secondaries);
 
-  zones = lib.genAttrs [ "federated.nexus" "henryhiles.com" "sly.pictures" ] (
-    domain:
+  zones = lib.mapAttrs (
+    domain: _:
     let
       file = pkgs.writeText "${domain}.zone" (
         header
@@ -49,61 +46,89 @@ let
       kzonecheck --origin ${domain} --dnssec off ${file}
       cp ${file} $out
     ''
-  );
+  ) cfg.zones;
 in
 {
-  networking.firewall = {
-    allowedTCPPorts = [ 53 ];
-    allowedUDPPorts = [ 53 ];
+  options.quad.dns = lib.mkOption {
+    type = lib.types.attrs;
+    readOnly = true;
+    description = "The authoritative setup, for anything that checks on it: the primary, the secondaries, and the zones.";
   };
 
-  services.knot = {
-    enable = true;
-    settings = {
-      # Unbound holds loopback :53, so only bind the public addresses
-      server.listen = [
-        "${ip4}@53"
-        "${ip6}@53"
+  config = {
+    quad.dns = {
+      primary = {
+        name = "ns1.federated.nexus";
+        address = ip4;
+      };
+      # Hurricane Electric's public nameservers
+      secondaries = [
+        "ns2.he.net"
+        "ns3.he.net"
+        "ns4.he.net"
+        "ns5.he.net"
       ];
-
-      remote.he-notify.address = he.notify;
-
-      acl.he-transfer = {
-        address = he.transfer;
-        action = "transfer";
+      # secondary: whether HE has the zone yet
+      zones = {
+        "federated.nexus".secondary = true;
+        "sly.pictures".secondary = true;
+        "henryhiles.com".secondary = false;
       };
+    };
 
-      mod-rrl.default = {
-        rate-limit = 200;
-        slip = 2;
+    networking.firewall = {
+      allowedTCPPorts = [ 53 ];
+      allowedUDPPorts = [ 53 ];
+    };
+
+    services.knot = {
+      enable = true;
+      settings = {
+        # Unbound holds loopback :53, so only bind the public addresses
+        server.listen = [
+          "${ip4}@53"
+          "${ip6}@53"
+        ];
+
+        remote.he-notify.address = he.notify;
+
+        acl.he-transfer = {
+          address = he.transfer;
+          action = "transfer";
+        };
+
+        mod-rrl.default = {
+          rate-limit = 200;
+          slip = 2;
+        };
+
+        policy.ed25519 = {
+          algorithm = "ed25519";
+          ksk-lifetime = 0;
+          zsk-lifetime = "90d";
+          nsec3 = true;
+          nsec3-iterations = 0;
+          nsec3-salt-length = 0;
+        };
+
+        template.default = {
+          global-module = "mod-rrl/default";
+          semantic-checks = true;
+
+          dnssec-signing = true;
+          dnssec-policy = "ed25519";
+
+          notify = "he-notify";
+          acl = "he-transfer";
+
+          zonefile-sync = -1;
+          zonefile-load = "difference-no-serial";
+          journal-content = "all";
+          serial-policy = "unixtime";
+        };
+
+        zone = lib.mapAttrs (_: file: { inherit file; }) zones;
       };
-
-      policy.ed25519 = {
-        algorithm = "ed25519";
-        ksk-lifetime = 0;
-        zsk-lifetime = "90d";
-        nsec3 = true;
-        nsec3-iterations = 0;
-        nsec3-salt-length = 0;
-      };
-
-      template.default = {
-        global-module = "mod-rrl/default";
-        semantic-checks = true;
-
-        dnssec-signing = true;
-        dnssec-policy = "ed25519";
-
-        notify = "he-notify";
-        acl = "he-transfer";
-
-        zonefile-sync = -1;
-        zonefile-load = "difference-no-serial";
-        journal-content = "all";
-        serial-policy = "unixtime";
-      };
-
-      zone = lib.mapAttrs (_: file: { inherit file; }) zones;
     };
   };
 }
