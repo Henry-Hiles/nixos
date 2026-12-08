@@ -1,0 +1,31 @@
+
+; The nameserver itself, explicit so it never depends on the wildcard
+ns1 A @ip4@
+ns1 AAAA @ip6@
+
+; Everything else is served by Caddy on this box
+* A @ip4@
+* AAAA @ip6@
+
+; Landing page on GitHub Pages
+@ A 185.199.108.153
+@ A 185.199.109.153
+@ A 185.199.110.153
+@ A 185.199.111.153
+@ AAAA 2606:50c0:8000::153
+@ AAAA 2606:50c0:8001::153
+@ AAAA 2606:50c0:8002::153
+@ AAAA 2606:50c0:8003::153
+www CNAME federated-nexus.github.io.
+
+; Mail: MXroute for inboxes
+@ MX 10 redbull.mxrouting.net.
+@ MX 20 redbull-relay.mxrouting.net.
+@ TXT "v=spf1 include:mxlogin.com ~all"
+x._domainkey TXT ( "v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzcg9PTPFCL36I7quN0v/GNS3n47y54bJq0FLjgsxhMhKgdkxBjw202JKUYeArhfvxc8TFEvWB4/XC/fBU37Ln/lEjtW81ufB0r9m90hnQJ3EVx6xwEJDGIAeKVyuCsGXpLWGBMR2F9rq13VtFzP5+kn6xuy7j5W+7qEJcJEnOVQxS7Kh3WzRjHLpHUXe8FjL9g"
+                   "UYGlt5iQ6bFZOBp7hiDwYK5W5/UxUHSRR+KqP4B+d3c0ItnTG1/gw9jq9u+d1P+TFo3x0+6e4WvOu4BUD+nIAxH6T9hdYnjKgohSMOATTy5DHu0UKOu3WHn/98p83EYZxRu5l5MrEQGoUMeojOQIDAQAB" )
+_dmarc TXT "v=DMARC1; p=none;"
+
+; Mail: SES custom MAIL FROM (kanidm's outgoing mail)
+mail MX 10 feedback-smtp.us-east-1.amazonses.com.
+mail TXT "v=spf1 include:amazonses.com ~all"
