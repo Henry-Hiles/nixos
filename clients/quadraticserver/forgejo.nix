@@ -147,8 +147,6 @@ in
 
             LANDING_PAGE = "explore";
           };
-
-          federation.enable = true;
         };
       };
 

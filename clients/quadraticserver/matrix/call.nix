@@ -14,6 +14,13 @@ in
   disabledModules = [ "services/matrix/lk-jwt-service.nix" ];
   imports = [ inputs.lk-jwt-service-module.outPath ];
 
+  networking.firewall.allowedUDPPortRanges = with config.services.livekit.settings.rtc; [
+    {
+      from = port_range_start;
+      to = port_range_end;
+    }
+  ];
+
   systemd.services = {
     livekit.serviceConfig.Restart = lib.mkForce "always";
     lk-jwt-service.serviceConfig.Restart = lib.mkForce "always";
@@ -29,7 +36,8 @@ in
   services = {
     livekit = {
       enable = true;
-      openFirewall = true;
+      # Only the media ports: signalling goes through Caddy, as openFirewall would also expose plain HTTP
+      openFirewall = false;
       keyFile = config.age.secrets."livekitKeys.age".path;
       settings.room.auto_create = false;
     };
