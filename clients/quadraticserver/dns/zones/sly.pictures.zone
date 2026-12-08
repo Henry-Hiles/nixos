@@ -1,5 +1,12 @@
 
-; Codeberg Pages
+; Codeberg Pages. Cloudflare had "@ CNAME codeberg.page." and flattened it;
+; a CNAME can't sit at the apex, so these are codeberg.page's current addresses.
 @ A 217.197.84.141
 @ AAAA 2a0a:4580:103f:c0de::2
 www CNAME codeberg.page.
+demo CNAME codeberg.page.
+
+; Which Codeberg repos may serve each name
+_git-pages-forge-allowlist TXT "https://codeberg.org/sly/pages"
+_git-pages-forge-allowlist.www TXT "https://codeberg.org/Sly/pages"
+_git-pages-forge-allowlist.demo TXT "https://codeberg.org/Sly/Sly"

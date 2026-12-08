@@ -1,9 +1,5 @@
 
-; The nameserver itself, explicit so it never depends on the wildcard
-ns1 A @ip4@
-ns1 AAAA @ip6@
-
-; Everything else is served by Caddy on this box
+; Caddy on this box, and ns1 (keep in sync with the glue at the registrar)
 * A @ip4@
 * AAAA @ip6@
 
@@ -29,3 +25,6 @@ _dmarc TXT "v=DMARC1; p=none;"
 ; Mail: SES custom MAIL FROM (kanidm's outgoing mail)
 mail MX 10 feedback-smtp.us-east-1.amazonses.com.
 mail TXT "v=spf1 include:amazonses.com ~all"
+2vz6fru5evw4ezpzcxyrdqu3lwbqaoza._domainkey CNAME 2vz6fru5evw4ezpzcxyrdqu3lwbqaoza.dkim.amazonses.com.
+dchhiecgwzjbhos43m4hft7uzsngfwiy._domainkey CNAME dchhiecgwzjbhos43m4hft7uzsngfwiy.dkim.amazonses.com.
+speeolgiywy4dkgddbcwvhxgctsd65bd._domainkey CNAME speeolgiywy4dkgddbcwvhxgctsd65bd.dkim.amazonses.com.
