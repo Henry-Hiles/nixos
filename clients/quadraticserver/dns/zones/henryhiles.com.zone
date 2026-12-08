@@ -21,8 +21,15 @@ www CNAME henry-hiles.github.io.
 x._domainkey TXT ( "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzcg9PTPFCL36I7quN0v/GNS3n47y54bJq0FLjgsxhMhKgdkxBjw202JKUYeArhfvxc8TFEvWB4/XC/fBU37Ln/lEjtW81ufB0r9m90hnQJ3EVx6xwEJDGIAeKVyuCsGXpLWGBMR2F9rq13VtFzP5+kn6xuy7j5W+7qEJcJEnOVQxS7Kh3WzRjHLpHUXe8FjL"
                    "9gUYGlt5iQ6bFZOBp7hiDwYK5W5/UxUHSRR+KqP4B+d3c0ItnTG1/gw9jq9u+d1P+TFo3x0+6e4WvOu4BUD+nIAxH6T9hdYnjKgohSMOATTy5DHu0UKOu3WHn/98p83EYZxRu5l5MrEQGoUMeojOQIDAQAB" )
 _dmarc TXT "v=DMARC1; p=none; sp=none; adkim=r; aspf=r;"
+webmail CNAME redbull.mxrouting.net.
 
-; Mail: SES custom MAIL FROM. Cloudflare also had "mail CNAME redbull.mxrouting.net.",
+; Mail: Amazon SES
+_amazonses TXT "zLyHm9r2CIZyz+VXQDK4I2UEjPltp5d4v6UVS5fty4U="
+4ytjtx7mfbiyt6jso7nz2filbsl4assa._domainkey CNAME 4ytjtx7mfbiyt6jso7nz2filbsl4assa.dkim.amazonses.com.
+blo3k5eh3yg4g7jpb37jlc6kxkmrture._domainkey CNAME blo3k5eh3yg4g7jpb37jlc6kxkmrture.dkim.amazonses.com.
+nzfpja5t6txldbqxwr26vz35g2pkahad._domainkey CNAME nzfpja5t6txldbqxwr26vz35g2pkahad.dkim.amazonses.com.
+
+; SES custom MAIL FROM. Cloudflare also had "mail CNAME redbull.mxrouting.net.",
 ; which can't coexist with these, so it's an A record to the same host instead.
 mail MX 10 feedback-smtp.us-east-1.amazonses.com.
 mail TXT "v=spf1 include:amazonses.com ~all"
