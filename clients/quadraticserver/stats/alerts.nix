@@ -173,6 +173,9 @@ in
 
       alertmanager.serviceConfig.LoadCredential = [ "secret:${webhookSecret}" ];
 
+      # Without this, each alert links to Prometheus' own query page, which isn't reachable from outside
+      matrix-alertmanager.environment.ALERT_LINKS = "Dashboards:${config.services.grafana.settings.server.root_url}";
+
       # Checks every nameserver for each zone: its SOA serial and signature expiry. Also
       # whether sly.pictures' flattened records still match codeberg.page.
       dns-probe = {
