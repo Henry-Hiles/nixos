@@ -12,7 +12,7 @@
     ];
     text = ''
       usage() {
-        echo "usage: agenix -e secrets/<host>/<name>.age   edit or create a secret"
+        echo "usage: agenix [-e] secrets/<host>/<name>.age edit or create a secret (or set it from stdin, if piped)"
         echo "       agenix -r [secrets dir]               re-encrypt every secret to its current recipients"
         echo "identity: \$AGE_IDENTITY, else ~/.config/age/admin.txt, else ~/.ssh/id_ed25519"
         exit 1
@@ -45,9 +45,14 @@
           age -d -i "$identity" -o "$plain" "$1"
           cp "$plain" "$work/before"
         fi
-        local editor
-        read -ra editor <<< "''${EDITOR:-vi}" # allow e.g. "codium --wait"
-        "''${editor[@]}" "$plain"
+        if [[ -t 0 ]]; then
+          local editor
+          read -ra editor <<< "''${EDITOR:-vi}" # allow e.g. "codium --wait"
+          "''${editor[@]}" "$plain"
+        else
+          # Piped in, e.g. a generated key: never written anywhere unencrypted but $work
+          cat > "$plain"
+        fi
         [[ -f $plain ]] || { echo "nothing written, $1 unchanged"; return; }
         if [[ -f $work/before ]] && cmp -s "$plain" "$work/before"; then
           echo "unchanged, not re-encrypting"
@@ -69,6 +74,7 @@
       case ''${1:-} in
         -e) [[ $# -eq 2 ]] || usage; edit "$2" ;;
         -r) rekey "''${2:-}" ;;
+        *.age) [[ $# -eq 1 ]] || usage; edit "$1" ;;
         *) usage ;;
       esac
     '';
