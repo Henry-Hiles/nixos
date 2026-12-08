@@ -157,59 +157,75 @@ in
         hash = "sha256-yGAm17xLjyGVPXuxHfFmaEBsYZf+BxPEF/YVSGAaDy0=";
       };
 
-      caddy.virtualHosts."${domain}".extraConfig = ''
-        # Every response sets this, so a browser navigating within the site always sends it back.
-        # Crawlers claim same-origin navigation without it, as they drop cookies between requests
-        header +Set-Cookie "seen=1; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
-        @cookieless {
-          header Sec-Fetch-Site same-origin
-          header Sec-Fetch-Mode navigate
-          not header_regexp Cookie "(^|;[[:space:]]*)seen="
-        }
+      caddy.virtualHosts."${domain}".extraConfig =
+        let
+          notVerified = ''
+            not header_regexp Cookie "(^|;[[:space:]]*)seen=1"
+            not header_regexp Sec-Fetch-Dest "^(image|style|script|font|audio|video|track|manifest)$"
+          '';
+        in
+        ''
+          # Every response sets this, the maze included, so a browser that bounces off the maze comes
+          # back with it. Scrapers that drop cookies stay in the maze
+          header +Set-Cookie "seen=1; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
 
-        # Bots fetching what robots.txt disallows, which link previews do too, so this is rate limited.
-        # Browsers, logged in users and API clients are exempt
-        @ignoresRobots {
-          not header Sec-Fetch-Mode *
-          not header Authorization *
-          not header_regexp Cookie "(^|;[[:space:]]*)session="
-          vars_regexp {uri} `${robotsRegex disallowed.enforced}`
-          not vars_regexp {uri} `${robotsRegex disallowed.exempt}`
-        }
-
-        @iocaine method GET HEAD
-
-        # route keeps this order; Caddy would otherwise run route before handle
-        route {
-          handle /robots.txt {
-            root * ${robotsTxt}
-            file_server
+          @browserHeaders {
+            header Sec-Fetch-Mode *
+            ${notVerified}
+          }
+          # Real browsers' user agents never name a bot or link to one
+          @browserAgent {
+            header_regexp User-Agent "^Mozilla/"
+            not header_regexp User-Agent "(?i)bot|crawl|spider|https?://"
+            ${notVerified}
           }
 
-          # Responds 429 past the limit
-          rate_limit @ignoresRobots {
-            zone ignores-robots {
-              key {remote_host}
-              events 30
-              window 1m
+          # Bots fetching what robots.txt disallows, which link previews do too, so this is rate limited.
+          # Browsers, logged in users and API clients are exempt
+          @ignoresRobots {
+            not header Sec-Fetch-Mode *
+            not header Authorization *
+            not header_regexp Cookie "(^|;[[:space:]]*)session="
+            vars_regexp {uri} `${robotsRegex disallowed.enforced}`
+            not vars_regexp {uri} `${robotsRegex disallowed.exempt}`
+          }
+
+          @iocaine method GET HEAD
+
+          # route keeps this order; Caddy would otherwise run route before handle
+          route {
+            handle /robots.txt {
+              root * ${robotsTxt}
+              file_server
             }
-          }
 
-          request_header -X-Iocaine-Decision
-          request_header @cookieless X-Iocaine-Decision garbage
-
-          reverse_proxy @iocaine unix/${iocaineSocket} {
-            # Turns off iocaine's check for fake browsers, which also catches search engines claiming Chrome.
-            # It's the only thing reading this. Fake browsers are left to the cookie check and the rate limit
-            header_up X-Forwarded-Proto http
-            @fallthrough status 421
-            handle_response @fallthrough {
-              reverse_proxy unix/${socket}
+            # Responds 429 past the limit
+            rate_limit @ignoresRobots {
+              zone ignores-robots {
+                key {remote_host}
+                events 30
+                window 1m
+              }
             }
+
+            # A client must not choose its own verdict
+            request_header -X-Iocaine-Decision
+            request_header @browserHeaders X-Iocaine-Decision garbage
+            request_header @browserAgent X-Iocaine-Decision garbage
+
+            # iocaine feeds garbage to AI crawlers and what Caddy marked. It answers 421 to let anything else through to Forgejo
+            reverse_proxy @iocaine unix/${iocaineSocket} {
+              # Turns off iocaine's check for fake browsers, which also catches search engines claiming Chrome.
+              # It's the only thing reading this, and the checks above replace it
+              header_up X-Forwarded-Proto http
+              @fallthrough status 421
+              handle_response @fallthrough {
+                reverse_proxy unix/${socket}
+              }
+            }
+            reverse_proxy unix/${socket}
           }
-          reverse_proxy unix/${socket}
-        }
-      '';
+        '';
 
       iocaine = {
         enable = true;
@@ -226,6 +242,41 @@ in
               # Lets Caddy mark requests as garbage
               trusted-decision-header = "X-Iocaine-Decision";
               ai-robots-txt-path = "${aiRobots}";
+              # The built-in template, with a refresh that sends browsers back with the cookie Caddy set
+              template = ''
+                <!doctype html>
+                <html>
+                    <head>
+                        <meta http-equiv=refresh content=0>
+                        <!-- So browsers don't flash garbage before refreshing -->
+                        <style>body { visibility: hidden }</style>
+                        <meta charset=utf-8>
+                        <meta name=viewport content="width=device-width, initial-scale=1.0">
+                        <title>{{ title }}</title>
+                    </head>
+                    <body>
+                        <main>
+                            <h1>{{ title }}</h1>
+                            {% for p in garbage.paragraphs %}
+                                <p>{{ p }}</p>
+                            {% endfor %}
+
+                            <nav>
+                                <strong>See also:</strong>
+                                <ul>
+                                    {% for item in garbage.links %}
+                                        <li><a href="{{ item.path }}">{{ item.text }}</a></li>
+                                    {% endfor %}
+                                </ul>
+                            </nav>
+                        </main>
+                        <footer>
+                            <hr>
+                            <p>Copyright © {{ random_year }} {{ random_author }}</p>
+                        </footer>
+                    </body>
+                </html>
+              '';
             };
           };
         };
