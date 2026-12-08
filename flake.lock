@@ -93,11 +93,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796671899,
-        "narHash": "sha256-et3fmmX35aTY1s8xQlnsID9lNN7b2pmEek0ei8rjzuk=",
+        "lastModified": 1796693428,
+        "narHash": "sha256-3JMBK0oufam+xRU+UxolCbtvO9DmlJg0XitUP+lMmIU=",
         "ref": "quad/feat/better-relations",
-        "rev": "784666443376ef79872f4e70c643f950f5c3e201",
-        "revCount": 8435,
+        "rev": "665e51857c9ade0f9b87a48b52d2deb9b1bf30c9",
+        "revCount": 8448,
         "type": "git",
         "url": "https://forgejo.ellis.link/Henry-Hiles/continuwuity"
       },
