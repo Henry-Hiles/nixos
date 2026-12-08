@@ -9,6 +9,7 @@
       url = "github:sorki/nixos-gadgetfs-proto";
       flake = false;
     };
+    crossfill.url = "git+https://git.federated.nexus/Henry-Hiles/crossfill";
     app-grid = {
       url = "git+https://git.federated.nexus/Henry-Hiles/app-grid";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -143,6 +143,21 @@
         "type": "github"
       }
     },
+    "crossfill": {
+      "locked": {
+        "lastModified": 1796740991,
+        "narHash": "sha256-TWxbjFusKsshoSxPLXTcIjiQkotlmODRJzSHytg+k/o=",
+        "ref": "refs/heads/main",
+        "rev": "992482ad385a71544baec617aaa0576e97268866",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/crossfill"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/crossfill"
+      }
+    },
     "degoog": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -937,6 +952,7 @@
         "app-grid": "app-grid",
         "continuwuity": "continuwuity",
         "cozybot": "cozybot",
+        "crossfill": "crossfill",
         "degoog": "degoog",
         "disko": "disko",
         "fht-compositor": "fht-compositor",
