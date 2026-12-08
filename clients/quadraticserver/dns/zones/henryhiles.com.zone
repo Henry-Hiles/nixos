@@ -13,6 +13,8 @@ dav AAAA @ip6@
 www CNAME henry-hiles.github.io.
 
 @ TXT "google-site-verification=ddZwCURU83-fyCstZDWJrrEJE9L9uOWU-qC9ElHJNKM"
+; Verified domain for GitHub Pages
+_github-pages-challenge-Henry-Hiles TXT "6271e00d281f1e889462bd71fad169"
 
 ; Mail: MXroute for inboxes
 @ MX 10 redbull.mxrouting.net.
