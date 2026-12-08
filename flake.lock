@@ -521,11 +521,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796425455,
-        "narHash": "sha256-pO7o96BmNXb8Ee6PXGYoM/B82cWBz54HdVRcYYA1578=",
+        "lastModified": 1796699782,
+        "narHash": "sha256-SMKVisfyaAOGBn1dMaa7tTp+cArdzPprE7AdJ2r+ZQo=",
         "ref": "refs/heads/main",
-        "rev": "ede07da80f57802fdd6d7f7faa5b4bfa7f5cee14",
-        "revCount": 414,
+        "rev": "22f478ae8aa7b64fde4352b3a77ceb8f50e19575",
+        "revCount": 420,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -634,11 +634,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796678571,
-        "narHash": "sha256-/o+V2fhKPZSSzVVHyvwuZtS+Ct8We0+lrGVcB3Dets8=",
+        "lastModified": 1796743724,
+        "narHash": "sha256-ush5BUMQoMzt7+w4oNb20FhyRJfJSPx+h07nbXjGvF4=",
         "ref": "refs/heads/main",
-        "rev": "f0c19144d34fa0bb5391410c2cab502bc0219c07",
-        "revCount": 1366,
+        "rev": "80ce0403fa165f5608a68d737bb99f6139d757b3",
+        "revCount": 1371,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
