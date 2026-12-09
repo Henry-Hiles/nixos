@@ -72,7 +72,7 @@ in
       zones = {
         "federated.nexus".secondary = true;
         "sly.pictures".secondary = true;
-        "henryhiles.com".secondary = false;
+        "henryhiles.com".secondary = true;
       };
     };
 
