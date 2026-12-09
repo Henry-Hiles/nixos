@@ -44,7 +44,7 @@
       flake = false;
     };
     continuwuity = {
-      url = "git+https://forgejo.ellis.link/Henry-Hiles/continuwuity?ref=quad/feat/better-relations";
+      url = "git+https://forgejo.ellis.link/Henry-Hiles/continuwuity?ref=quad/fednex";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     disko = {
@@ -100,11 +100,6 @@
     };
     firefox-gnome-theme = {
       url = "github:rafaelmardojai/firefox-gnome-theme";
-      flake = false;
-    };
-    # TODO: remove once https://github.com/NixOS/nixpkgs/pull/597271 is merged
-    lk-jwt-service-module = {
-      url = "file+https://raw.githubusercontent.com/j0hax/nixpkgs/lk-jwt-service-restructure/nixos/modules/services/matrix/lk-jwt-service.nix";
       flake = false;
     };
   };
