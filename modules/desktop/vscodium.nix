@@ -70,6 +70,7 @@
       "editor.defaultFormatter" = "esbenp.prettier-vscode";
       "prettier.tabWidth" = 4;
       "workbench.startupEditor" = "none";
+      "diffEditor.renderSideBySide" = false;
       "explorer.confirmDelete" = false;
       "workbench.sideBar.location" = "right";
       "git.enableSmartCommit" = true;
