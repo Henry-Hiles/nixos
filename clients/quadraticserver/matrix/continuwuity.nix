@@ -36,8 +36,8 @@ in
     originUrl = "${config.services.matrix-continuwuity.settings.global.well_known.client}/_continuwuity/oidc/complete";
     originLanding = "https://app.${config.quad.matrix.domain}";
     imageFile = "${
-      inputs.sable.packages.${pkgs.stdenv.hostPlatform.system}.default
-    }/public/svg/logo.svg";
+      inputs.sable-next.packages.${pkgs.stdenv.hostPlatform.system}.default
+    }/icons/logo.svg";
     basicSecretFile = "/var/lib/kanidm-oauth2-secrets/${client}";
     # The username claim is the Matrix localpart
     preferShortUsername = true;
