@@ -13,7 +13,7 @@ in
   services.prometheus = {
     enable = true;
     listenAddress = "127.0.0.7";
-    retentionTime = "90d";
+    retentionTime = "30d";
 
     globalConfig.scrape_interval = "10s";
     scrapeConfigs = [
