@@ -1,4 +1,10 @@
 { config, ... }:
+let
+  target = address: {
+    targets = [ address ];
+    labels.instance = config.networking.hostName;
+  };
+in
 {
   systemd.services.prometheus.serviceConfig.SupplementaryGroups = [
     config.services.matrix-continuwuity.group
@@ -14,35 +20,23 @@
       {
         job_name = "node";
         static_configs = [
-          {
-            targets = with config.services.prometheus.exporters.node; [
-              "${listenAddress}:${toString port}"
-            ];
-          }
+          (with config.services.prometheus.exporters.node; target "${listenAddress}:${toString port}")
         ];
       }
       {
         job_name = "unbound";
         static_configs = [
-          {
-            targets = with config.services.prometheus.exporters.unbound; [
-              "${listenAddress}:${toString port}"
-            ];
-          }
+          (with config.services.prometheus.exporters.unbound; target "${listenAddress}:${toString port}")
         ];
       }
       {
         job_name = "caddy";
-        static_configs = [
-          { targets = [ "localhost:2019" ]; }
-        ];
+        static_configs = [ (target "localhost:2019") ];
       }
       {
         job_name = "continuwuity";
         metrics_path = "/_continuwuity/metrics";
-        static_configs = [
-          { targets = [ "localhost" ]; }
-        ];
+        static_configs = [ (target "localhost") ];
         relabel_configs = [
           {
             target_label = "__unix_socket__";

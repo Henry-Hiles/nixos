@@ -55,6 +55,7 @@ in
                 )
                 (alert "DiskFilling" ''
                   node_filesystem_avail_bytes{fstype=~"ext4|vfat"} / node_filesystem_size_bytes < 0.1
+                    unless on (instance, device, mountpoint) node_filesystem_readonly == 1
                 '' "15m" "warning" "{{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free.")
                 (alert "MemoryLow" "node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1" "10m"
                   "warning"
