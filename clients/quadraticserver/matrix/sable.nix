@@ -22,17 +22,8 @@
             };
 
             settingsDefaults = {
-              themeRemoteDarkFullUrl = "https://raw.githubusercontent.com/SableClient/themes/main/themes/cinny-dark.sable.css";
-              themeCatalogOnboardingDone = true;
-              themeRemoteCatalogEnabled = true;
-
-              renderPersonaColors = false;
-              renderGlobalNameColors = false;
-              renderUserCards = "none";
+              renderProfileColors = false;
               renderRoomColors = false;
-              renderRoomFonts = false;
-
-              hour24Clock = true;
             };
           };
           cinny-unwrapped = inputs.sable-next.packages.${pkgs.stdenv.hostPlatform.system}.default;
