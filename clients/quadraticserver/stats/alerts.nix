@@ -205,7 +205,8 @@ in
           # zone, server name, address to query it at
           probe() {
             local labels="zone=\"$1\",server=\"$2\"" answer serial expiry
-            answer=$(q +dnssec "@$3" "$1" SOA)
+            # A server that times out is a failed probe, not a reason for set -e to end the run
+            answer=$(q +dnssec "@$3" "$1" SOA) || true
             serial=$(awk '$4 == "SOA" { print $7 }' <<< "$answer")
             expiry=$(awk '$4 == "RRSIG" && $5 == "SOA" { print $9 }' <<< "$answer")
             if [ -n "$serial" ] && [ -n "$expiry" ]; then
