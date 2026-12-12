@@ -158,6 +158,21 @@
         "url": "https://git.federated.nexus/Henry-Hiles/crossfill"
       }
     },
+    "crossfill_2": {
+      "locked": {
+        "lastModified": 1796740991,
+        "narHash": "sha256-TWxbjFusKsshoSxPLXTcIjiQkotlmODRJzSHytg+k/o=",
+        "ref": "refs/heads/main",
+        "rev": "992482ad385a71544baec617aaa0576e97268866",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/crossfill"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/crossfill"
+      }
+    },
     "degoog": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -465,11 +480,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796869181,
-        "narHash": "sha256-3auEnNEs8L0gLH6HLIhg/rpGQmrFFwa7CeoHwHgcOI4=",
+        "lastModified": 1796961674,
+        "narHash": "sha256-9RxKJsSxoGBbyM4pRUKMS9tBF2MFLLcaS4Go8Fm1BSY=",
         "ref": "refs/heads/main",
-        "rev": "e25178b357cf56745e3ca7f6f8f68fc3b0f5343f",
-        "revCount": 423,
+        "rev": "5d37bf8de492812f8a3d5c3c156f39030a225374",
+        "revCount": 435,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -682,11 +697,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "lastModified": 1796840808,
+        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
         "type": "github"
       },
       "original": {
@@ -823,16 +838,17 @@
     },
     "quadshell": {
       "inputs": {
+        "crossfill": "crossfill_2",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1796591058,
-        "narHash": "sha256-YOCy0sr53q/QZIY0TIYwmWnnTSzluYuT6iDHOJw+058=",
+        "lastModified": 1797052155,
+        "narHash": "sha256-A0z9aupXzKpyBUuMXn1pzA6UxWdDpgkMm7sQX3ZK4WI=",
         "ref": "refs/heads/main",
-        "rev": "b6a4cb2d314e13cf882df069fd25462f6fe498d7",
-        "revCount": 27,
+        "rev": "114db2c43b7bef7322a2966b6a86a4fffa18ccde",
+        "revCount": 29,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
@@ -935,11 +951,11 @@
     "stevia": {
       "flake": false,
       "locked": {
-        "lastModified": 1796370806,
-        "narHash": "sha256-7gjcHMsh732DDI5QRgyqCuzKiw27DP+JPd5hmFbpRUM=",
+        "lastModified": 1796997936,
+        "narHash": "sha256-B4wGlEwbdy9jAAfdpKPyeymqB/E1JMUm2yIBETRW6RU=",
         "ref": "refs/heads/main",
-        "rev": "22f8c670d7ad00f838616199bd44ebc11630fe23",
-        "revCount": 1374,
+        "rev": "8815209ccd967c4ea34f406e2fd44621f318b724",
+        "revCount": 1377,
         "type": "git",
         "url": "https://gitlab.gnome.org/World/Phosh/stevia"
       },
