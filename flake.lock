@@ -182,11 +182,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796323726,
-        "narHash": "sha256-J9U1yTf0Wdxgci7LNm9mS6AiNYrYVeA3/xpzSA1GGVk=",
+        "lastModified": 1797109191,
+        "narHash": "sha256-ZX1oL2xyok997RL5J8ihY3itsHbZ33kAORKSrOU6Ju4=",
         "owner": "degoog-org",
         "repo": "degoog",
-        "rev": "3a2854a02549c7879bea976b41ab3666bebd33e2",
+        "rev": "a4ff7aa24f4830c177960769b70063ea4bcc43a7",
         "type": "github"
       },
       "original": {
@@ -823,11 +823,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797052155,
-        "narHash": "sha256-A0z9aupXzKpyBUuMXn1pzA6UxWdDpgkMm7sQX3ZK4WI=",
+        "lastModified": 1797107853,
+        "narHash": "sha256-iuMEIY6Iv6u1cph8EY6T/qTtq/w9ne86UTOPTRFXBnA=",
         "ref": "refs/heads/main",
-        "rev": "114db2c43b7bef7322a2966b6a86a4fffa18ccde",
-        "revCount": 29,
+        "rev": "f416ac0891eb056cde34a9bf19da5a8eeb2a521a",
+        "revCount": 30,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/quadshell"
       },
