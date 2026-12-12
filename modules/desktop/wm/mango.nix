@@ -68,8 +68,8 @@ in
       };
 
       wlr.settings.screencast = {
-        chooser_type = "simple";
-        chooser_cmd = "${lib.getExe pkgs.slurp} -f %o -or";
+        chooser_type = "dmenu";
+        chooser_cmd = "/run/current-system/sw/bin/walker --dmenu --placeholder 'Share a screen or window'";
       };
     };
 
@@ -123,6 +123,8 @@ in
           focus_color = color nord.nord8;
           border_color = color nord.nord3;
           root_color = color nord.nord0;
+          # Where a dragged window will go, see-through
+          drop_color = "0x${nord.nord8}55";
 
           trackpad_natural_scrolling = 1;
           trackpad_click_method = 2; # clickfinger
