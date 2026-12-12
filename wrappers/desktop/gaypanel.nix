@@ -103,6 +103,9 @@ in
           # Upstream's package lacks the deps of its PipeWire sound backend (libspa-sys)
           buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
           nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
+          # Set volume/mute through the device's Route like wpctl/pipewire-pulse, not the
+          # node's Props, which bypasses the hardware mixer and drifts from other controls
+          patches = (old.patches or [ ]) ++ [ ./gaypanel-route-volume.patch ];
         });
 
     prependFlags = [
