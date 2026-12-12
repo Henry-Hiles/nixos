@@ -61,9 +61,16 @@ in
   };
 
   config = {
-    xdg.portal.config.mango = {
-      "org.freedesktop.impl.portal.FileChooser" = [ "gnome" ]; # Nautilus
-      "org.freedesktop.impl.portal.AppChooser" = [ "gnome" ];
+    xdg.portal = {
+      config.mango = {
+        "org.freedesktop.impl.portal.FileChooser" = [ "gnome" ]; # Nautilus
+        "org.freedesktop.impl.portal.AppChooser" = [ "gnome" ];
+      };
+
+      wlr.settings.screencast = {
+        chooser_type = "simple";
+        chooser_cmd = "${lib.getExe pkgs.slurp} -f %o -or";
+      };
     };
 
     quad = {
