@@ -237,27 +237,6 @@
         "type": "github"
       }
     },
-    "fht-compositor": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": []
-      },
-      "locked": {
-        "lastModified": 1795941246,
-        "narHash": "sha256-SrkN8XLjHo7Xi+5b5bKu8NE25ISGSEiMdvdyLKASVZY=",
-        "owner": "nferhat",
-        "repo": "fht-compositor",
-        "rev": "046381dc303a39fc219a08bc649522dd951b5aaa",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nferhat",
-        "repo": "fht-compositor",
-        "type": "github"
-      }
-    },
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
@@ -866,7 +845,6 @@
         "crossfill": "crossfill",
         "degoog": "degoog",
         "disko": "disko",
-        "fht-compositor": "fht-compositor",
         "firefox-gnome-theme": "firefox-gnome-theme",
         "flake-parts": "flake-parts_5",
         "gadgetfs": "gadgetfs",

@@ -3,7 +3,7 @@ let
   swaync = pkgs.swaynotificationcenter;
 in
 {
-  programs.fht-compositor.sessionPrograms.swaync =
+  quad.sessionPrograms.swaync =
     "${lib.getExe' swaync "swaync"} --style ${pkgs.writeText "swaync.css" ''
       @import url("file://${swaync}/etc/xdg/swaync/style.css");
 

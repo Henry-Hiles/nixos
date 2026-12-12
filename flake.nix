@@ -83,13 +83,6 @@
       url = "github:degoog-org/degoog";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    fht-compositor = {
-      url = "github:nferhat/fht-compositor";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        rust-overlay.follows = "";
-      };
-    };
     gaypanel = {
       url = "git+https://codeberg.org/pastthepixels/gaypanel";
       inputs.nixpkgs.follows = "nixpkgs";

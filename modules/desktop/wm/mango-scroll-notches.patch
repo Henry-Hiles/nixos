@@ -1,0 +1,25 @@
+diff --git a/src/input/pointer.c b/src/input/pointer.c
+index a010521..3689582 100644
+--- a/src/input/pointer.c
++++ b/src/input/pointer.c
+@@ -491,6 +491,20 @@ handle_cursor_axis(struct wl_listener *listener, void *data) {
+ 			a->func) { // Wheel direction matches and a handler exists
+ 
+ 			keyboard_cancel_pending_release_bind();
++			if (event->delta_discrete != 0) {
++				/* A wheel: fire once per notch (120 in v120 units), however
++				 * fast it turns, and however many events a high-resolution
++				 * wheel splits a notch into. Reverse direction starts over. */
++				static int32_t discrete_accumulated = 0;
++				if ((discrete_accumulated > 0) != (event->delta_discrete > 0))
++					discrete_accumulated = 0;
++				discrete_accumulated += event->delta_discrete;
++				while (abs(discrete_accumulated) >= 120) {
++					discrete_accumulated -= discrete_accumulated > 0 ? 120 : -120;
++					a->func(&a->arg);
++				}
++				return;
++			}
+ 			if (event->time_msec - server.axis_apply_time >
+ 					config.axis_bind_apply_timeout ||
+ 				server.axis_apply_dir * event->delta < 0) {

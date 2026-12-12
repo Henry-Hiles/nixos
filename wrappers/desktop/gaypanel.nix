@@ -100,7 +100,9 @@ in
     basePackage =
       inputs.gaypanel.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
         (old: {
-          patches = [ ./no-sound-panic.patch ];
+          # Upstream's package lacks the deps of its PipeWire sound backend (libspa-sys)
+          buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
+          nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
         });
 
     prependFlags = [

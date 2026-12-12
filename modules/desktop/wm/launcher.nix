@@ -60,15 +60,11 @@
       };
   };
 
-  programs.fht-compositor = {
-    sessionPrograms = {
-      elephant = lib.getExe pkgs.elephant;
-      walker = "walker --gapplication-service";
-    };
-
-    settings.keybinds.Super_L = {
-      action = "run-command";
-      arg = "walker";
-    };
+  quad.sessionPrograms = {
+    elephant = lib.getExe pkgs.elephant;
+    walker = "walker --gapplication-service";
   };
+
+  # On release, so it only fires when Super is tapped on its own
+  programs.mango.settings.bind.default.release."SUPER+Super_L" = "spawn,walker";
 }
