@@ -1,0 +1,322 @@
+diff --git a/src/calls-application.c b/src/calls-application.c
+index 87d4171..b772916 100644
+--- a/src/calls-application.c
++++ b/src/calls-application.c
+@@ -655,8 +655,7 @@ start_proper (CallsApplication *self)
+   self->manager = calls_manager_get_default ();
+   g_assert (self->manager);
+ 
+-  self->ringer = calls_ringer_new ();
+-  g_assert (self->ringer != NULL);
++  /* The shell rings for incoming calls' notifications, so this would ring a second time */
+ 
+   self->record_store = calls_record_store_new ();
+   g_assert (self->record_store != NULL);
+diff --git a/src/calls-notifier.c b/src/calls-notifier.c
+index 8de3d4e..82421d9 100644
+--- a/src/calls-notifier.c
++++ b/src/calls-notifier.c
+@@ -26,6 +26,7 @@
+ 
+ #include "calls-config.h"
+ 
++#include "calls-call-window.h"
+ #include "calls-manager.h"
+ #include "calls-notifier.h"
+ #include "calls-ui-call-data.h"
+@@ -35,11 +36,16 @@
+ 
+ #include <glib/gi18n.h>
+ #include <glib-object.h>
++#include <gtk/gtk.h>
++
++#define PORTAL_REF "calls-notifier-portal-ref"
+ 
+ struct _CallsNotifier {
+-  GObject     parent_instance;
++  GObject          parent_instance;
+ 
+-  GListStore *unanswered;
++  GListStore      *unanswered;
++  GDBusConnection *portal;
++  guint            last_ref;
+ };
+ 
+ G_DEFINE_TYPE (CallsNotifier, calls_notifier, G_TYPE_OBJECT);
+@@ -91,6 +97,230 @@ notify (CallsNotifier *self, CuiCall *call)
+ }
+ 
+ 
++/* Incoming and ongoing calls go through the notification portal directly, as GNotification can't
++   say what a button is for: that's how the shell knows a notification is a call, and which of its
++   buttons answers it */
++static GDBusConnection *
++get_portal (CallsNotifier *self)
++{
++  g_autoptr (GError) error = NULL;
++  g_autoptr (GVariant) result = NULL;
++  g_autofree char *address = NULL;
++
++  if (self->portal)
++    return self->portal;
++
++  address = g_dbus_address_get_for_bus_sync (G_BUS_TYPE_SESSION, NULL, &error);
++  if (address)
++    self->portal = g_dbus_connection_new_for_address_sync (address,
++                                                           G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
++                                                           G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
++                                                           NULL, NULL, &error);
++  if (!self->portal) {
++    g_warning ("Couldn't connect to the session bus: %s", error->message);
++    return NULL;
++  }
++
++  /* The portal settles a connection's app ID at its first call, so this is a connection of its
++     own, away from GTK's calls to the portal. Otherwise the ID comes from how Calls was started,
++     like org.gnome.Calls-daemon, and the portal can't activate the buttons' actions on it */
++  result = g_dbus_connection_call_sync (self->portal,
++                                        "org.freedesktop.portal.Desktop",
++                                        "/org/freedesktop/portal/desktop",
++                                        "org.freedesktop.host.portal.Registry",
++                                        "Register",
++                                        g_variant_new ("(sa{sv})",
++                                                       g_application_get_application_id (g_application_get_default ()),
++                                                       NULL),
++                                        NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, &error);
++  if (!result)
++    g_warning ("Couldn't register with the portal: %s", error->message);
++
++  return self->portal;
++}
++
++
++static void
++on_portal_called (GObject      *source,
++                  GAsyncResult *res,
++                  gpointer      user_data)
++{
++  g_autoptr (GError) error = NULL;
++  g_autoptr (GVariant) result = NULL;
++
++  result = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), res, &error);
++  if (!result)
++    g_warning ("Couldn't update the call's notification: %s", error->message);
++}
++
++
++static void
++call_portal (CallsNotifier *self, const char *method, GVariant *parameters)
++{
++  GDBusConnection *portal = get_portal (self);
++
++  if (!portal) {
++    g_variant_unref (g_variant_ref_sink (parameters));
++    return;
++  }
++
++  g_dbus_connection_call (portal,
++                          "org.freedesktop.portal.Desktop",
++                          "/org/freedesktop/portal/desktop",
++                          "org.freedesktop.portal.Notification",
++                          method,
++                          parameters,
++                          NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL,
++                          on_portal_called, NULL);
++}
++
++
++static void
++add_button (GVariantBuilder *buttons,
++            const char      *label,
++            const char      *action,
++            const char      *ref,
++            const char      *purpose)
++{
++  GVariantDict button;
++
++  g_variant_dict_init (&button, NULL);
++  g_variant_dict_insert (&button, "label", "s", label);
++  g_variant_dict_insert (&button, "action", "s", action);
++  g_variant_dict_insert_value (&button, "target", g_variant_new_string (ref));
++  g_variant_dict_insert (&button, "purpose", "s", purpose);
++  g_variant_builder_add_value (buttons, g_variant_dict_end (&button));
++}
++
++
++static void
++send_call (CallsNotifier *self, CuiCall *call)
++{
++  const char *ref = g_object_get_data (G_OBJECT (call), PORTAL_REF);
++  CuiCallState state = cui_call_get_state (call);
++  gboolean incoming = state == CUI_CALL_STATE_INCOMING;
++  const char *name = cui_call_get_display_name (call);
++  const char *id = cui_call_get_id (call);
++  const char *title;
++  GVariantDict notification;
++  GVariantBuilder buttons;
++
++  if (state == CUI_CALL_STATE_UNKNOWN || state == CUI_CALL_STATE_DISCONNECTED)
++    return;
++
++  if (incoming)
++    title = _("Incoming call");
++  else if (state == CUI_CALL_STATE_CALLING)
++    title = _("Calling…");
++  else if (state == CUI_CALL_STATE_HELD)
++    title = _("Call on hold");
++  else
++    title = _("Ongoing call");
++
++  g_variant_dict_init (&notification, NULL);
++  g_variant_dict_insert (&notification, "title", "s", title);
++  g_variant_dict_insert (&notification, "body", "s",
++                         !STR_IS_NULL_OR_EMPTY (name) ? name :
++                         !STR_IS_NULL_OR_EMPTY (id) ? id : _("Unknown caller"));
++  g_variant_dict_insert (&notification, "category", "s", incoming ? "call.incoming" : "call.ongoing");
++  g_variant_dict_insert (&notification, "priority", "s", incoming ? "urgent" : "normal");
++  g_variant_dict_insert (&notification, "default-action", "s", "app.show-call-window");
++
++  g_variant_builder_init (&buttons, G_VARIANT_TYPE ("aa{sv}"));
++  if (incoming) {
++    add_button (&buttons, _("Accept"), "app.accept-call", ref, "call.accept");
++    add_button (&buttons, _("Decline"), "app.hang-up-call", ref, "call.decline");
++  } else {
++    add_button (&buttons, _("Hang up"), "app.hang-up-call", ref, "call.hang-up");
++  }
++  g_variant_dict_insert_value (&notification, "buttons", g_variant_builder_end (&buttons));
++
++  call_portal (self, "AddNotification",
++               g_variant_new ("(s@a{sv})", ref, g_variant_dict_end (&notification)));
++}
++
++
++static void
++call_display_name_cb (CallsNotifier *self, GParamSpec *pspec, CuiCall *call)
++{
++  send_call (self, call);
++}
++
++
++static void
++call_state_changed_cb (CallsNotifier *self,
++                       CuiCallState   new_state,
++                       CuiCallState   old_state,
++                       CuiCall       *call)
++{
++  if (new_state != CUI_CALL_STATE_DISCONNECTED) {
++    send_call (self, call);
++    return;
++  }
++
++  call_portal (self, "RemoveNotification",
++               g_variant_new ("(s)", (const char *) g_object_get_data (G_OBJECT (call), PORTAL_REF)));
++  g_signal_handlers_disconnect_by_func (call, call_state_changed_cb, self);
++  g_signal_handlers_disconnect_by_func (call, call_display_name_cb, self);
++}
++
++
++static CuiCall *
++find_call (GVariant *ref)
++{
++  g_autoptr (GList) calls = calls_manager_get_calls (calls_manager_get_default ());
++
++  for (GList *c = calls; c != NULL; c = c->next) {
++    if (g_strcmp0 (g_object_get_data (c->data, PORTAL_REF), g_variant_get_string (ref, NULL)) == 0)
++      return c->data;
++  }
++
++  return NULL;
++}
++
++
++static void
++accept_call_action (GSimpleAction *action, GVariant *ref, gpointer user_data)
++{
++  CuiCall *call = find_call (ref);
++
++  if (call && cui_call_get_state (call) == CUI_CALL_STATE_INCOMING)
++    cui_call_accept (call);
++}
++
++
++static void
++hang_up_call_action (GSimpleAction *action, GVariant *ref, gpointer user_data)
++{
++  CuiCall *call = find_call (ref);
++
++  if (call)
++    cui_call_hang_up (call);
++}
++
++
++static void
++show_call_window_action (GSimpleAction *action, GVariant *parameter, gpointer user_data)
++{
++  GtkApplication *app = GTK_APPLICATION (g_application_get_default ());
++
++  for (GList *w = gtk_application_get_windows (app); w != NULL; w = w->next) {
++    if (CALLS_IS_CALL_WINDOW (w->data)) {
++      gtk_window_present (w->data);
++      return;
++    }
++  }
++}
++
++
++static const GActionEntry actions[] =
++{
++  { "accept-call", accept_call_action, "s" },
++  { "hang-up-call", hang_up_call_action, "s" },
++  { "show-call-window", show_call_window_action, NULL },
++};
++
++
+ static void
+ state_changed_cb (CallsNotifier *self,
+                   CuiCallState   new_state,
+@@ -113,7 +343,7 @@ state_changed_cb (CallsNotifier *self,
+     g_autoptr (CuiCall) item = g_list_model_get_item (G_LIST_MODEL (self->unanswered), i);
+     if (item == call) {
+       g_list_store_remove (self->unanswered, i);
+-      g_signal_handlers_disconnect_by_data (item, self);
++      g_signal_handlers_disconnect_by_func (item, state_changed_cb, self);
+     }
+   }
+ }
+@@ -128,6 +358,18 @@ call_added_cb (CallsNotifier *self, CuiCall *call)
+                             "state-changed",
+                             G_CALLBACK (state_changed_cb),
+                             self);
++
++  g_object_set_data_full (G_OBJECT (call), PORTAL_REF,
++                          g_strdup_printf ("call-%u", ++self->last_ref), g_free);
++  g_signal_connect_swapped (call,
++                            "state-changed",
++                            G_CALLBACK (call_state_changed_cb),
++                            self);
++  g_signal_connect_swapped (call,
++                            "notify::display-name",
++                            G_CALLBACK (call_display_name_cb),
++                            self);
++  send_call (self, call);
+ }
+ 
+ 
+@@ -147,6 +389,9 @@ calls_notifier_constructed (GObject *object)
+ 
+   G_OBJECT_CLASS (calls_notifier_parent_class)->constructed (object);
+ 
++  g_action_map_add_action_entries (G_ACTION_MAP (g_application_get_default ()),
++                                   actions, G_N_ELEMENTS (actions), self);
++
+   g_signal_connect_swapped (calls_manager_get_default (),
+                             "ui-call-added",
+                             G_CALLBACK (call_added_cb),
+@@ -165,6 +410,7 @@ calls_notifier_dispose (GObject *object)
+ 
+   g_list_store_remove_all (self->unanswered);
+   g_clear_object (&self->unanswered);
++  g_clear_object (&self->portal);
+ 
+   G_OBJECT_CLASS (calls_notifier_parent_class)->dispose (object);
+ }

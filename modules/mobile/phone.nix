@@ -14,6 +14,10 @@
     # https://gitlab.gnome.org/World/Phosh/libcall-ui/-/merge_requests/104
     # is merged and Calls uses it
     (calls.overrideAttrs (old: {
+      # Incoming and ongoing calls as call.incoming/call.ongoing portal notifications, with
+      # accept/decline/hang-up button purposes, for quadshell's call screen. Also drops Calls' own
+      # ringer, as quadshell rings for them
+      patches = (old.patches or [ ]) ++ [ ./calls-portal-call-notifications.patch ];
       postPatch = (old.postPatch or "") + ''
         rm -r subprojects/libcall-ui
         cp -r --no-preserve=mode ${
