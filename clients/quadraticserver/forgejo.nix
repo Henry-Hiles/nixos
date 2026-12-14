@@ -17,86 +17,68 @@ in
       socket = "/run/forgejo/socket";
       iocaineSocket = "/run/iocaine/socket";
 
-      disallowed = {
-        enforced = [
-          "/explore/*?*"
-          "/repo/create"
-          "/repo/migrate"
-          "/org/create"
-          "/*/*/fork"
-          "/*/*/watchers"
-          "/*/*/stargazers"
-          "/*/*/forks"
-          "/*/*/src/"
-          "/*/*/blame/"
-          "/*/*/commit/"
-          "/*/*/commits/"
-          "/*/*/tags"
-          "/*/*/graph"
-          "/*/*/branches"
-          "/*/*/compare"
-          "/*/*/lastcommit/"
-          "/*/*/activity"
-          "/*/*/activity_author_data"
-          "/*/*/actions"
-          "/*/*/projects"
-          "/*/*/labels"
-          "/*/*/milestones"
-          "/*/*/find/"
-          "/*/*/tree-list/"
-          "/*/*/search/"
-          "/*/-/code"
-          "/*/*/issues/new"
-          "/*/*/issues?*"
-          "/*/*/pulls?*"
-          "/*/*/pulls/*/files"
-          "/*/*/pulls/*/commits"
-          "/*/*/archive/"
-          "/*lang=*"
-          "/*redirect_to=*"
-          "/*tab=*"
-          "/*q=*"
-          "/*sort=*"
-          "/*repo-search-archived=*"
-        ];
-        exempt = [
-          "/api/"
-          "/avatars/"
-          "/user/"
-          "/swagger.*.json"
-          "/*/*/raw/"
-          "/*/*/media/"
-          "/*/*/rss/branch/"
-          "/*/*/atom/branch/"
-          "/attachments/"
-          "/*/*/attachments/"
-          "/*/*/issues/*/attachments/"
-          "/*/*/pulls/*/attachments/"
-          "/*/*/releases/attachments"
-          "/*/*/releases/download"
-          "/*.bundle$"
-          "/*.patch$"
-          "/*.diff$"
-          "/*.atom$"
-          "/*.rss$"
-        ];
-      };
-
+      # Forgejo's default robots.txt, plus issue and pull request searches
       robotsTxt = pkgs.writeTextDir "robots.txt" ''
         User-agent: *
-        ${lib.concatMapStrings (path: "Disallow: ${path}\n") (disallowed.enforced ++ disallowed.exempt)}
+        Disallow: /explore/*?*
+        Disallow: /repo/create
+        Disallow: /repo/migrate
+        Disallow: /org/create
+        Disallow: /*/*/fork
+        Disallow: /*/*/watchers
+        Disallow: /*/*/stargazers
+        Disallow: /*/*/forks
+        Disallow: /*/*/src/
+        Disallow: /*/*/blame/
+        Disallow: /*/*/commit/
+        Disallow: /*/*/commits/
+        Disallow: /*/*/tags
+        Disallow: /*/*/graph
+        Disallow: /*/*/branches
+        Disallow: /*/*/compare
+        Disallow: /*/*/lastcommit/
+        Disallow: /*/*/activity
+        Disallow: /*/*/activity_author_data
+        Disallow: /*/*/actions
+        Disallow: /*/*/projects
+        Disallow: /*/*/labels
+        Disallow: /*/*/milestones
+        Disallow: /*/*/find/
+        Disallow: /*/*/tree-list/
+        Disallow: /*/*/search/
+        Disallow: /*/-/code
+        Disallow: /*/*/issues/new
+        Disallow: /*/*/issues?*
+        Disallow: /*/*/pulls?*
+        Disallow: /*/*/pulls/*/files
+        Disallow: /*/*/pulls/*/commits
+        Disallow: /*/*/archive/
+        Disallow: /*lang=*
+        Disallow: /*redirect_to=*
+        Disallow: /*tab=*
+        Disallow: /*q=*
+        Disallow: /*sort=*
+        Disallow: /*repo-search-archived=*
+        Disallow: /api/
+        Disallow: /avatars/
+        Disallow: /user/
+        Disallow: /swagger.*.json
+        Disallow: /*/*/raw/
+        Disallow: /*/*/media/
+        Disallow: /*/*/rss/branch/
+        Disallow: /*/*/atom/branch/
+        Disallow: /attachments/
+        Disallow: /*/*/attachments/
+        Disallow: /*/*/issues/*/attachments/
+        Disallow: /*/*/pulls/*/attachments/
+        Disallow: /*/*/releases/attachments
+        Disallow: /*/*/releases/download
+        Disallow: /*.bundle$
+        Disallow: /*.patch$
+        Disallow: /*.diff$
+        Disallow: /*.atom$
+        Disallow: /*.rss$
       '';
-
-      # robots.txt patterns as one regex: * matches anything, and a trailing $ anchors the end
-      robotsRegex =
-        patterns:
-        let
-          toRegex =
-            pattern:
-            lib.concatMapStringsSep ".*" lib.escapeRegex (lib.splitString "*" (lib.removeSuffix "$" pattern))
-            + lib.optionalString (lib.hasSuffix "$" pattern) "$";
-        in
-        "^(?:${lib.concatMapStringsSep "|" toRegex patterns})";
 
       # iocaine's AI crawler list, without the link previewers and search indexers on it
       aiRobots = pkgs.runCommand "ai-robots.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -150,101 +132,40 @@ in
         };
       };
 
-      caddy.package = pkgs.caddy.withPlugins {
-        plugins = [ "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6" ];
-        hash = "sha256-yGAm17xLjyGVPXuxHfFmaEBsYZf+BxPEF/YVSGAaDy0=";
-      };
+      caddy.virtualHosts."${domain}".extraConfig = ''
+        # Trees, blame, history and raw files at a pinned commit are the most expensive pages, and what
+        # scrapers crawl endlessly, so they need a login. Branches and single commits (link previews) stay public
+        @pinned path_regexp ^/[^/]+/[^/]+/(src|blame|commits|raw)/commit/
+        @iocaine method GET HEAD
 
-      caddy.virtualHosts."${domain}".extraConfig =
-        let
-          notVerified = ''
-            not expression `{http.request.cookie.seen} == {remote_host} + "-" + {ua_os} + "-" + {ua_browser}`
-            not header_regexp Sec-Fetch-Dest "^(image|style|script|font|audio|video|track|manifest)$"
-          '';
-        in
-        ''
-          # What the user agent claims to run on, which a real browser would not changed mid-session.
-          map {header.User-Agent} {ua_os} {
-            ~Windows windows
-            ~Android android
-            ~CrOS chromeos
-            ~iPhone|iPad ios
-            ~Macintosh mac
-            ~Linux linux
-            default other
-          }
-          map {header.User-Agent} {ua_browser} {
-            ~Edg edge
-            ~CriOS chrome-ios
-            ~FxiOS firefox-ios
-            ~Firefox/ firefox
-            ~Chrome/ chrome
-            ~Safari/ safari
-            default other
+        # route keeps this order; Caddy would otherwise run route before handle
+        route {
+          handle /robots.txt {
+            root * ${robotsTxt}
+            file_server
           }
 
-          # Every response sets this, the maze included, so a browser that bounces off the maze comes
-          # back with it. It's only good for the address and user agent it was given to, so scrapers
-          # sharing one cookie across proxies, or switching user agents, stay in the maze
-          header +Set-Cookie "seen={remote_host}-{ua_os}-{ua_browser}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
-
-          @browserHeaders {
-            header Sec-Fetch-Mode *
-            ${notVerified}
-          }
-          # Real browsers' user agents never name a bot or link to one
-          @browserAgent {
-            header_regexp User-Agent "^Mozilla/"
-            not header_regexp User-Agent "(?i)bot|crawl|spider|https?://"
-            ${notVerified}
-          }
-
-          # Bots fetching what robots.txt disallows, which link previews do too, so this is rate limited.
-          # Browsers, logged in users and API clients are exempt
-          @ignoresRobots {
-            not header Sec-Fetch-Mode *
-            not header Authorization *
-            not header_regexp Cookie "(^|;[[:space:]]*)session="
-            vars_regexp {uri} `${robotsRegex disallowed.enforced}`
-            not vars_regexp {uri} `${robotsRegex disallowed.exempt}`
-          }
-
-          @iocaine method GET HEAD
-
-          # route keeps this order; Caddy would otherwise run route before handle
-          route {
-            handle /robots.txt {
-              root * ${robotsTxt}
-              file_server
+          # Forgejo redirects anyone not logged in away from this page
+          forward_auth @pinned unix/${socket} {
+            uri /notifications/new
+            @anonymous status 3xx 4xx
+            handle_response @anonymous {
+              redir * /user/login?redirect_to={http.request.uri.path}
             }
-
-            # Responds 429 past the limit
-            rate_limit @ignoresRobots {
-              zone ignores-robots {
-                key {remote_host}
-                events 30
-                window 1m
-              }
-            }
-
-            # A client must not choose its own verdict
-            request_header -X-Iocaine-Decision
-            request_header @browserHeaders X-Iocaine-Decision garbage
-            request_header @browserAgent X-Iocaine-Decision garbage
-
-            # iocaine feeds garbage to AI crawlers and what Caddy marked. It answers 421 to let anything else through to Forgejo
-            reverse_proxy @iocaine unix/${iocaineSocket} {
-              # Turns off iocaine's check for fake browsers, which also catches search engines claiming Chrome.
-              # It's the only thing reading this, and the checks above replace it
-              header_up X-Forwarded-Proto http
-              @fallthrough status 421
-              handle_response @fallthrough {
-                reverse_proxy unix/${socket}
-              }
-            }
-            reverse_proxy unix/${socket}
           }
-        '';
+
+          # iocaine feeds garbage to AI crawlers. It answers 421 to let anything else through to Forgejo
+          reverse_proxy @iocaine unix/${iocaineSocket} {
+            # Turns off iocaine's check for fake browsers, which also catches search engines claiming Chrome
+            header_up X-Forwarded-Proto http
+            @fallthrough status 421
+            handle_response @fallthrough {
+              reverse_proxy unix/${socket}
+            }
+          }
+          reverse_proxy unix/${socket}
+        }
+      '';
 
       iocaine = {
         enable = true;
@@ -257,46 +178,7 @@ in
           };
           handler.default = {
             language = "roto";
-            config = {
-              # Lets Caddy mark requests as garbage
-              trusted-decision-header = "X-Iocaine-Decision";
-              ai-robots-txt-path = "${aiRobots}";
-              # The built-in template, with a refresh that sends browsers back with the cookie Caddy set
-              template = ''
-                <!doctype html>
-                <html>
-                    <head>
-                        <meta http-equiv=refresh content=0>
-                        <!-- So browsers don't flash garbage before refreshing -->
-                        <style>body { visibility: hidden }</style>
-                        <meta charset=utf-8>
-                        <meta name=viewport content="width=device-width, initial-scale=1.0">
-                        <title>{{ title }}</title>
-                    </head>
-                    <body>
-                        <main>
-                            <h1>{{ title }}</h1>
-                            {% for p in garbage.paragraphs %}
-                                <p>{{ p }}</p>
-                            {% endfor %}
-
-                            <nav>
-                                <strong>See also:</strong>
-                                <ul>
-                                    {% for item in garbage.links %}
-                                        <li><a href="{{ item.path }}">{{ item.text }}</a></li>
-                                    {% endfor %}
-                                </ul>
-                            </nav>
-                        </main>
-                        <footer>
-                            <hr>
-                            <p>Copyright © {{ random_year }} {{ random_author }}</p>
-                        </footer>
-                    </body>
-                </html>
-              '';
-            };
+            config.ai-robots-txt-path = "${aiRobots}";
           };
         };
       };
