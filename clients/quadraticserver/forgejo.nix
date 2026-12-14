@@ -158,14 +158,35 @@ in
       caddy.virtualHosts."${domain}".extraConfig =
         let
           notVerified = ''
-            not header_regexp Cookie "(^|;[[:space:]]*)seen=1"
+            not expression `{http.request.cookie.seen} == {remote_host} + "-" + {ua_os} + "-" + {ua_browser}`
             not header_regexp Sec-Fetch-Dest "^(image|style|script|font|audio|video|track|manifest)$"
           '';
         in
         ''
+          # What the user agent claims to run on, which a real browser would not changed mid-session.
+          map {header.User-Agent} {ua_os} {
+            ~Windows windows
+            ~Android android
+            ~CrOS chromeos
+            ~iPhone|iPad ios
+            ~Macintosh mac
+            ~Linux linux
+            default other
+          }
+          map {header.User-Agent} {ua_browser} {
+            ~Edg edge
+            ~CriOS chrome-ios
+            ~FxiOS firefox-ios
+            ~Firefox/ firefox
+            ~Chrome/ chrome
+            ~Safari/ safari
+            default other
+          }
+
           # Every response sets this, the maze included, so a browser that bounces off the maze comes
-          # back with it. Scrapers that drop cookies stay in the maze
-          header +Set-Cookie "seen=1; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
+          # back with it. It's only good for the address and user agent it was given to, so scrapers
+          # sharing one cookie across proxies, or switching user agents, stay in the maze
+          header +Set-Cookie "seen={remote_host}-{ua_os}-{ua_browser}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
 
           @browserHeaders {
             header Sec-Fetch-Mode *
