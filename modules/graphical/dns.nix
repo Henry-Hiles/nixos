@@ -7,7 +7,7 @@
       "--cache-optimistic"
     ];
     settings = rec {
-      upstream = [ "https://base.dns.mullvad.net/dns-query" ];
+      upstream = [ "https://dns.quad9.net/dns-query" ];
       listen-addrs = [ "127.0.0.1" ];
       fallback = [ "1.1.1.1" ];
       bootstrap = fallback;
