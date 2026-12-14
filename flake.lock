@@ -638,11 +638,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797262661,
-        "narHash": "sha256-KoE4kJm3BLgQUBDYdhB8maVa9Qp3z7EMAtMVL1gAS6k=",
+        "lastModified": 1797275037,
+        "narHash": "sha256-MhBwHXAIGCH9DbbjGfWaX1lOFx004bPbJLFSNufkyuM=",
         "ref": "refs/heads/main",
-        "rev": "bc801421c63e53cd8a33294511be82718cbbf4fe",
-        "revCount": 1389,
+        "rev": "dd8a3a9bec6ca8a0a3ff71946ad0c86b6218be38",
+        "revCount": 1395,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -740,15 +740,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1791751882,
-        "narHash": "sha256-DWcMlQFQMEqQGAHU6rAbl4uKWmlJMR1HZG0BvH0H2fk=",
-        "owner": "neobrain",
+        "lastModified": 1797268278,
+        "narHash": "sha256-aFxbIJ28mkvsvY3QzCmZbv8SThR4aZ/Ip1oVYvkArUc=",
+        "owner": "Henry-Hiles",
         "repo": "nix2flatpak",
-        "rev": "7731e8b3fca73879f8217de5a919c0a5d17303de",
+        "rev": "7f579350aa3b611f14922963207669c1152348ca",
         "type": "github"
       },
       "original": {
-        "owner": "neobrain",
+        "owner": "Henry-Hiles",
+        "ref": "quad/feat/system-bus",
         "repo": "nix2flatpak",
         "type": "github"
       }
