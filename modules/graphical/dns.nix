@@ -6,11 +6,10 @@
       "--cache-size=64000000"
       "--cache-optimistic"
     ];
-    settings = rec {
+    settings = {
       upstream = [ "https://dns.quad9.net/dns-query" ];
       listen-addrs = [ "127.0.0.1" ];
-      fallback = [ "1.1.1.1" ];
-      bootstrap = fallback;
+      bootstrap = [ "1.1.1.1" ];
     };
   };
 }
