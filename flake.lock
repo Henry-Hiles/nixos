@@ -261,11 +261,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796912355,
-        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
+        "lastModified": 1797255597,
+        "narHash": "sha256-JmALrym7jFLg1smW4prFfy1QQRjbe61HKHvqlVOuNlk=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+        "rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb",
         "type": "github"
       },
       "original": {
@@ -558,11 +558,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796961674,
-        "narHash": "sha256-9RxKJsSxoGBbyM4pRUKMS9tBF2MFLLcaS4Go8Fm1BSY=",
+        "lastModified": 1797202673,
+        "narHash": "sha256-djs4mAoH6ZDL0hzsi1AQKqhZctT8Y6YjvTPL4uX338A=",
         "ref": "refs/heads/main",
-        "rev": "5d37bf8de492812f8a3d5c3c156f39030a225374",
-        "revCount": 435,
+        "rev": "8b2854b09a9215c0855decbe7eb821279d5eca03",
+        "revCount": 439,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -638,11 +638,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797275037,
-        "narHash": "sha256-MhBwHXAIGCH9DbbjGfWaX1lOFx004bPbJLFSNufkyuM=",
+        "lastModified": 1797349197,
+        "narHash": "sha256-TvZTEGjxEs8whzipQ0PFagg3/1wKtOGSTVdgKsz0JsU=",
         "ref": "refs/heads/main",
-        "rev": "dd8a3a9bec6ca8a0a3ff71946ad0c86b6218be38",
-        "revCount": 1395,
+        "rev": "8cd03f68bfc61fbdbed07ef97e6bcd3f7e6b46d8",
+        "revCount": 1401,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -898,11 +898,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
+        "lastModified": 1797189117,
+        "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "rev": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
         "type": "github"
       },
       "original": {
