@@ -1,14 +1,14 @@
-diff --git a/src/core/audio/imp/handler.rs b/src/core/audio/imp/handler.rs
-index 3167b36..cdbf933 100644
---- a/src/core/audio/imp/handler.rs
-+++ b/src/core/audio/imp/handler.rs
+diff --git a/src/audio/imp/handler.rs b/src/audio/imp/handler.rs
+index 476ba78..eecaffa 100644
+--- a/src/audio/imp/handler.rs
++++ b/src/audio/imp/handler.rs
 @@ -13,7 +13,7 @@ use super::{devices::DeviceManager, proxies::ProxyType};
  use pipewire::{
      keys,
      metadata::Metadata,
 -    node::Node,
 +    node::{Node, NodeChangeMask},
-     proxy::{Listener, ProxyT},
+     proxy::Listener,
      registry::{GlobalObject, RegistryWeak},
      spa::{
 @@ -23,8 +23,9 @@ use pipewire::{
@@ -180,10 +180,10 @@ index 3167b36..cdbf933 100644
      } else {
          warn!("PipeWire: Could not set node parameter")
      }
-diff --git a/src/core/audio/imp/proxies.rs b/src/core/audio/imp/proxies.rs
+diff --git a/src/audio/imp/proxies.rs b/src/audio/imp/proxies.rs
 index 4ba6018..4552b0f 100644
---- a/src/core/audio/imp/proxies.rs
-+++ b/src/core/audio/imp/proxies.rs
+--- a/src/audio/imp/proxies.rs
++++ b/src/audio/imp/proxies.rs
 @@ -32,6 +32,17 @@ pub struct ProxyManager {
      proxies_t: Arctex<HashMap<u32, ProxyType>>,
      gid_map: Arctex<HashMap<u32, u32>>, // maps gid to proxy id

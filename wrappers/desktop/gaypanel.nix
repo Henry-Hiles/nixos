@@ -104,8 +104,11 @@ in
           buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
           nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
           # Set volume/mute through the device's Route like wpctl/pipewire-pulse, not the
-          # node's Props, which bypasses the hardware mixer and drifts from other controls
-          patches = (old.patches or [ ]) ++ [ ./gaypanel-route-volume.patch ];
+          # node's Props, which bypasses the hardware mixer and drifts from other controls.
+          # The audio backend lives in the sysmon git dependency, so patch its vendored copy
+          postPatch = (old.postPatch or "") + ''
+            patch -d "$cargoDepsCopy/sysmon-0.1.0" -p1 < ${./gaypanel-route-volume.patch}
+          '';
         });
 
     prependFlags = [
