@@ -638,11 +638,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797349197,
-        "narHash": "sha256-TvZTEGjxEs8whzipQ0PFagg3/1wKtOGSTVdgKsz0JsU=",
+        "lastModified": 1797455234,
+        "narHash": "sha256-S9CaIVM9zR8u0yDKn8gJH5hdKCFWzB5tzj7rgflTUfs=",
         "ref": "refs/heads/main",
-        "rev": "8cd03f68bfc61fbdbed07ef97e6bcd3f7e6b46d8",
-        "revCount": 1401,
+        "rev": "55e624c20921a42d2a8f61c7a057098075021e5b",
+        "revCount": 1405,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -898,11 +898,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1797189117,
-        "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
+        "lastModified": 1797333387,
+        "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
         "type": "github"
       },
       "original": {
