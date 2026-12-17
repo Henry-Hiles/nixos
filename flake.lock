@@ -638,11 +638,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797478256,
-        "narHash": "sha256-q+AxdVgo7SS7uOXjOWlSPDVLUVxEtmJwvV6LIqLvqGI=",
+        "lastModified": 1797487925,
+        "narHash": "sha256-qf3L21mEAWHuXyQZVJzH8pI7HQMwt1iAX0BffWgR5dE=",
         "ref": "refs/heads/main",
-        "rev": "781c27b4f57110a4e3730b17a876b6e56f823a2c",
-        "revCount": 1407,
+        "rev": "b75722428f0a5233950d24e155e9e8711529606c",
+        "revCount": 1408,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
