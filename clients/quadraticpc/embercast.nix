@@ -21,7 +21,9 @@
       mkdir -p "$PROTON_LOG_DIR"
       # No network means no update, not no game
       latest=$(curl -fsS --max-time 15 https://embercastgame.com/api/releases | jq -re .release.version) || exit 0
-      [ "$latest" != "$(cat "$WINEPREFIX/embercast-version" 2>/dev/null)" ] || exit 0
+      # Only move forward, so a newer beta build stays installed until stable catches up with it
+      installed=$(cat "$WINEPREFIX/embercast-version" 2>/dev/null) || installed=v0
+      [ "$(printf '%s\n' "''${installed#v}" "''${latest#v}" | sort -V | tail -n1)" != "''${installed#v}" ] || exit 0
 
       announce
       setup="$PROTON_LOG_DIR/EmbercastArena-Setup-$latest.exe"
