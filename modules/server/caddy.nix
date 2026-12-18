@@ -1,38 +1,30 @@
-{ lib, ... }:
+{ config, lib, ... }:
+let
+  inherit (config.services.caddy) logDir;
+in
 {
-  # Compress every vhost (zstd, falling back to gzip)
   options.services.caddy.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (
-      lib.types.submodule {
-        config.extraConfig = lib.mkBefore "encode";
-      }
+      lib.types.submodule (
+        { config, ... }:
+        {
+          config = {
+            extraConfig = lib.mkBefore "encode";
+
+            logFormat = ''
+              output file ${logDir}/access-${lib.replaceStrings [ "/" " " ] [ "_" "_" ] config.hostName}.log {
+                roll_interval 24h
+                roll_keep_for 7d
+              }
+            '';
+          };
+        }
+      )
     );
   };
 
   config = {
-    systemd = {
-      services = {
-        caddy.serviceConfig.Restart = lib.mkForce "always";
-        clear-caddy-logs = {
-          description = "Delete /var/log/caddy and restart Caddy (monthly)";
-          serviceConfig.Type = "oneshot";
-
-          script = "rm -rf /var/log/caddy";
-          postStop = "systemctl restart caddy";
-        };
-      };
-
-      timers.clear-caddy-logs = {
-        description = "Monthly Caddy log reset";
-        wantedBy = [ "timers.target" ];
-
-        timerConfig = {
-          OnCalendar = "*-*-01 00:00:00";
-          Persistent = true;
-          Unit = "clear-caddy-logs.service";
-        };
-      };
-    };
+    systemd.services.caddy.serviceConfig.Restart = lib.mkForce "always";
 
     networking.firewall = {
       allowedUDPPorts = [

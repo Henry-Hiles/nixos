@@ -115,6 +115,9 @@ in
             DISABLE_DOWNLOAD_SOURCE_ARCHIVES = true;
           };
 
+          # Caddy already logs every request
+          log."logger.router.MODE" = "";
+
           actions.DEFAULT_ACTIONS_URL = "github";
           admin.USER_DISABLED_FEATURES = "manage_password,deletion";
 
