@@ -100,15 +100,9 @@ in
     basePackage =
       inputs.gaypanel.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
         (old: {
-          # Upstream's package lacks the deps of its PipeWire sound backend (libspa-sys)
+          # Upstream's package lacks the deps of its PipeWire sound backend
           buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
           nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
-          # Set volume/mute through the device's Route like wpctl/pipewire-pulse, not the
-          # node's Props, which bypasses the hardware mixer and drifts from other controls.
-          # The audio backend lives in the sysmon git dependency, so patch its vendored copy
-          postPatch = (old.postPatch or "") + ''
-            patch -d "$cargoDepsCopy/sysmon-0.1.0" -p1 < ${./gaypanel-route-volume.patch}
-          '';
         });
 
     prependFlags = [
