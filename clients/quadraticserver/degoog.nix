@@ -73,6 +73,8 @@
       '';
     };
 
+  users.groups.degoog = { };
+
   systemd.services = {
     caddy = {
       wants = [ "degoog.service" ];

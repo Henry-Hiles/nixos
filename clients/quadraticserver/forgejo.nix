@@ -190,6 +190,8 @@ in
       };
     };
 
+  users.groups.iocaine = { };
+
   systemd = {
     services = {
       forgejo = {
