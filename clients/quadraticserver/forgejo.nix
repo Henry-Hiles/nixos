@@ -108,8 +108,11 @@ in
           service = {
             ENABLE_INTERNAL_SIGNIN = false;
             ALLOW_ONLY_EXTERNAL_REGISTRATION = true;
+            # TODO: Re-enable once Forgejo patches the vulnerabilities behind the v17.0.4 tag defacement
+            DISABLE_REGISTRATION = true;
           };
-          oauth2_client.ENABLE_AUTO_REGISTRATION = true;
+          # TODO: Re-enable along with registration
+          oauth2_client.ENABLE_AUTO_REGISTRATION = false;
           repository = {
             GO_GET_CLONE_URL_PROTOCOL = "ssh";
             DISABLE_DOWNLOAD_SOURCE_ARCHIVES = true;
