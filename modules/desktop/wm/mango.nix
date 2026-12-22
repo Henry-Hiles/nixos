@@ -61,6 +61,8 @@ in
   };
 
   config = {
+    security.soteria.enable = true;
+
     xdg.portal = {
       config.mango = {
         "org.freedesktop.impl.portal.FileChooser" = [ "gnome" ]; # Nautilus
