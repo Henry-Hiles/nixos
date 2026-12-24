@@ -60,6 +60,9 @@ let
               "pill",
               "flat",
             ]
+
+            // Upstream's default of 12 never reaches the stored value, which starts at 0
+            indicator-spacing: 12;
           }
         }
       }
@@ -103,6 +106,8 @@ in
           # Upstream's package lacks the deps of its PipeWire sound backend
           buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
           nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
+          # Without a battery the dialog's battery button was left as an empty pill
+          patches = (old.patches or [ ]) ++ [ ./gaypanel-hide-battery-pill.patch ];
         });
 
     prependFlags = [

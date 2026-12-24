@@ -1,0 +1,16 @@
+diff --git a/resources/widgets/controls.blp b/resources/widgets/controls.blp
+index 4560fdd..9dc59ab 100644
+--- a/resources/widgets/controls.blp
++++ b/resources/widgets/controls.blp
+@@ -28,7 +28,10 @@ template $SystemControlsWidget: Box {
+                         "thin-pill",
+                     ]
+ 
+-                    $ShellIndicator {
++                    // The indicator hides itself without a battery; don't leave an empty pill
++                    visible: bind dialog_battery.visible;
++
++                    $ShellIndicator dialog_battery {
+                       kind: Battery;
+                       show-label: Always;
+                       raise: false;
