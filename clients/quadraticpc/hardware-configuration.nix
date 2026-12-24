@@ -20,6 +20,11 @@
       device = "/dev/disk/by-uuid/E841-063C";
       fsType = "vfat";
     };
+    "/mnt/secondary" = {
+      device = "/dev/disk/by-uuid/02240e1d-541f-43d1-b902-42ef8d2b01f4";
+      fsType = "ext4";
+      options = [ "nofail" ];
+    };
   };
 
   hardware = {
