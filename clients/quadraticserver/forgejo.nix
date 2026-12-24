@@ -103,16 +103,18 @@ in
 
       forgejo = {
         enable = true;
-        package = pkgs.forgejo; # Not LTS
+        # Not LTS. TODO: Drop the override once nixpkgs has >= 17.0.5
+        package = pkgs.callPackage (import (pkgs.path + "/pkgs/by-name/fo/forgejo/generic.nix") {
+          version = "17.0.5";
+          hash = "sha256-tl0CDBu7p/Ndjc7LrG38OTzF9ZZL/vLapU+MQNmC8o0=";
+          npmDepsHash = "sha256-DpKuQ+jVijX0BdldFjkS+8nseJ5DXR4xw+PHGBwHKLQ=";
+          vendorHash = "sha256-ijZs27g3zv1ND1dcxhEzAZSoZWcOP0OTI7lvqhRNrwA=";
+        }) { };
         settings = {
           service = {
             ENABLE_INTERNAL_SIGNIN = false;
             ALLOW_ONLY_EXTERNAL_REGISTRATION = true;
-            # TODO: Re-enable once Forgejo patches the vulnerabilities behind the v17.0.4 tag defacement
-            DISABLE_REGISTRATION = true;
           };
-          # TODO: Re-enable along with registration
-          oauth2_client.ENABLE_AUTO_REGISTRATION = false;
           repository = {
             GO_GET_CLONE_URL_PROTOCOL = "ssh";
             DISABLE_DOWNLOAD_SOURCE_ARCHIVES = true;
