@@ -186,10 +186,23 @@ in
       };
     };
 
-  users.groups.iocaine = { };
+  # DynamicUser= refuses to start if a static group by its name exists without a matching static user
+  users = {
+    groups.iocaine = { };
+    users.iocaine = {
+      isSystemUser = true;
+      group = "iocaine";
+    };
+  };
 
   systemd = {
     services = {
+      # The iocaine module makes caddy require it, so a broken iocaine took every site down with it
+      caddy = {
+        requires = lib.mkForce [ ];
+        wants = [ "iocaine.service" ];
+      };
+
       forgejo = {
         requires = [ "kanidm-oauth2-secrets.service" ];
         wants = [

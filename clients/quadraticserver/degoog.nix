@@ -73,7 +73,14 @@
       '';
     };
 
-  users.groups.degoog = { };
+  # DynamicUser= refuses to start if a static group by its name exists without a matching static user
+  users = {
+    groups.degoog = { };
+    users.degoog = {
+      isSystemUser = true;
+      group = "degoog";
+    };
+  };
 
   systemd.services = {
     caddy = {
