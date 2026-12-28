@@ -109,11 +109,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797117092,
-        "narHash": "sha256-55iJODrOXb956ExbCETLOxnsPcw9wi+cZgRx2Whu6RU=",
+        "lastModified": 1798473032,
+        "narHash": "sha256-kgaqRRG+ovWuT91Gw6KOq7dN4Lsnh2dZP1T7rhSrb1A=",
         "ref": "quad/fednex",
-        "rev": "8c85a0b675f6f78470f6fc1dba4657dd9b10c6c5",
-        "revCount": 8470,
+        "rev": "4e48153c0bd370016132423fb3f020a39c675ded",
+        "revCount": 8550,
         "type": "git",
         "url": "https://forgejo.ellis.link/Henry-Hiles/continuwuity"
       },
@@ -261,11 +261,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797487853,
-        "narHash": "sha256-VIwO+hqaTPucB9gInsZNw3VCpLr+irPc+nq6IVZhpAc=",
+        "lastModified": 1797949780,
+        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
         "type": "github"
       },
       "original": {
@@ -322,11 +322,11 @@
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
-        "lastModified": 1797822515,
-        "narHash": "sha256-oJSFx1BCd7OKwATeUAVfOQcyl4pP4dPNHHIFZiplBa0=",
+        "lastModified": 1797823750,
+        "narHash": "sha256-ASOzp9iZumxqkUZW3Ta2ElA0Xj2LDvLdviU5fm6rTlM=",
         "owner": "rafaelmardojai",
         "repo": "firefox-gnome-theme",
-        "rev": "b2624633dd6665b63b1417554fce72a41fbe1bb9",
+        "rev": "3df2f8e4ada03d45f98ddd8cdc7e818a20f9af6b",
         "type": "github"
       },
       "original": {
@@ -558,11 +558,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797746393,
-        "narHash": "sha256-sezWoqkZ5SfjcakMy11Aa/UrxheE2gS6cIs2Md6WzHY=",
+        "lastModified": 1798073793,
+        "narHash": "sha256-v/D51H93ZVAUCvT6Ppe8hONNwe9htPeBETVTl1DZYFk=",
         "ref": "refs/heads/main",
-        "rev": "cfadef4e6e2f9a01e5b99554d876f646170bdc26",
-        "revCount": 444,
+        "rev": "1b528330a22fcb91a00b6aabe96abdeb4d64bb8e",
+        "revCount": 459,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -898,11 +898,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
         "type": "github"
       },
       "original": {
@@ -1063,11 +1063,11 @@
     "stevia": {
       "flake": false,
       "locked": {
-        "lastModified": 1797739825,
-        "narHash": "sha256-xo+2OtsjUGpXoo0QXvjOr8yQqttGMDjwIZggiYFmSd0=",
+        "lastModified": 1798284199,
+        "narHash": "sha256-hG4FW0Fk4cAcG96+fcrBHdTbMm0JzzmlvseW4rWEaIo=",
         "ref": "refs/heads/main",
-        "rev": "2160702a0e47d7f1a2090071061ba2475e5bc297",
-        "revCount": 1379,
+        "rev": "581b3e9a5ed4de0a9c5307b81488efbff776f54a",
+        "revCount": 1382,
         "type": "git",
         "url": "https://gitlab.gnome.org/World/Phosh/stevia"
       },

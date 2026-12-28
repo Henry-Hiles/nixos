@@ -103,13 +103,7 @@ in
 
       forgejo = {
         enable = true;
-        # Not LTS. TODO: Drop the override once nixpkgs has >= 17.0.5
-        package = pkgs.callPackage (import (pkgs.path + "/pkgs/by-name/fo/forgejo/generic.nix") {
-          version = "17.0.5";
-          hash = "sha256-tl0CDBu7p/Ndjc7LrG38OTzF9ZZL/vLapU+MQNmC8o0=";
-          npmDepsHash = "sha256-DpKuQ+jVijX0BdldFjkS+8nseJ5DXR4xw+PHGBwHKLQ=";
-          vendorHash = "sha256-ijZs27g3zv1ND1dcxhEzAZSoZWcOP0OTI7lvqhRNrwA=";
-        }) { };
+        package = pkgs.forgejo;
         settings = {
           service = {
             ENABLE_INTERNAL_SIGNIN = false;

@@ -219,6 +219,8 @@ in
       enableNginx = false;
       redis.createLocally = true;
       postgresql.createLocally = true;
+      # FIXME: drop once nixpkgs fixes it
+      backendPackage = pkgs.lasuite-docs.overridePythonAttrs { dontCheckPythonMetadata = true; };
       frontendPackage = pkgs.lasuite-docs-frontend.overrideAttrs {
         NEXT_PUBLIC_PUBLISH_AS_MIT = "false";
       };

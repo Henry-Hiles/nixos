@@ -1,8 +1,6 @@
 {
   inputs,
   config,
-  pkgs,
-  lib,
   ...
 }:
 {
@@ -16,13 +14,6 @@
       "caddy.service"
     ];
     after = wants;
-
-    # TODO: remove on a nixpkgs with the fixed dart-fixup-hook.sh (already on master): since c555305
-    # its wrapper puts literal quotes around LD_LIBRARY_PATH entries, so libsqlite3.so isn't found
-    environment.LD_LIBRARY_PATH = lib.makeLibraryPath [
-      pkgs.sqlite
-      pkgs.openssl
-    ];
   };
 
   services =
