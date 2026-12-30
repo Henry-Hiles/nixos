@@ -72,6 +72,33 @@
         "url": "https://git.federated.nexus/Henry-Hiles/app-grid"
       }
     },
+    "boring_webrtc": {
+      "inputs": {
+        "fenix": "fenix_2",
+        "nixpkgs": [
+          "nexus",
+          "nixpkgs"
+        ],
+        "testbeds": [
+          "nexus",
+          "testbeds"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798558662,
+        "narHash": "sha256-TMJe/TqZ1lHnm/kIMVKeeESbC4tZs5HZz/phGc+wkrY=",
+        "ref": "refs/tags/v0.1.3",
+        "rev": "7854c1d4b9a7d94a061f2c403078ecdbc9c57f83",
+        "revCount": 25,
+        "type": "git",
+        "url": "https://git.federated.nexus/boring-webrtc/boring_webrtc"
+      },
+      "original": {
+        "ref": "refs/tags/v0.1.3",
+        "type": "git",
+        "url": "https://git.federated.nexus/boring-webrtc/boring_webrtc"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -127,7 +154,7 @@
       "inputs": {
         "advisory-db": "advisory-db_2",
         "crane": "crane_2",
-        "fenix": "fenix_2",
+        "fenix": "fenix_3",
         "flake-compat": "flake-compat_2",
         "flake-parts": [
           "nexus",
@@ -137,11 +164,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1797117092,
-        "narHash": "sha256-55iJODrOXb956ExbCETLOxnsPcw9wi+cZgRx2Whu6RU=",
+        "lastModified": 1798473032,
+        "narHash": "sha256-kgaqRRG+ovWuT91Gw6KOq7dN4Lsnh2dZP1T7rhSrb1A=",
         "ref": "quad/fednex",
-        "rev": "8c85a0b675f6f78470f6fc1dba4657dd9b10c6c5",
-        "revCount": 8470,
+        "rev": "4e48153c0bd370016132423fb3f020a39c675ded",
+        "revCount": 8550,
         "type": "git",
         "url": "https://forgejo.ellis.link/Henry-Hiles/continuwuity"
       },
@@ -300,10 +327,33 @@
       "inputs": {
         "nixpkgs": [
           "nexus",
-          "continuwuity",
+          "boring_webrtc",
           "nixpkgs"
         ],
         "rust-analyzer-src": "rust-analyzer-src_2"
+      },
+      "locked": {
+        "lastModified": 1797511324,
+        "narHash": "sha256-Fr6SIBi9wFWXQQyuuZhwBDgC2AM4iIvbANyMtkPq9/U=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "921b377ea827e224bf2b590aabcd2c13fca0e744",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "fenix_3": {
+      "inputs": {
+        "nixpkgs": [
+          "nexus",
+          "continuwuity",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src_3"
       },
       "locked": {
         "lastModified": 1795965599,
@@ -558,11 +608,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798073793,
-        "narHash": "sha256-v/D51H93ZVAUCvT6Ppe8hONNwe9htPeBETVTl1DZYFk=",
+        "lastModified": 1798612206,
+        "narHash": "sha256-lvxdJDtcoUIuZF+s19rMlUSi2jmVNz9lebRP33SMDUI=",
         "ref": "refs/heads/main",
-        "rev": "1b528330a22fcb91a00b6aabe96abdeb4d64bb8e",
-        "revCount": 459,
+        "rev": "da29baa65a25e27db3fa6b31868172264fcac317",
+        "revCount": 473,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
@@ -630,19 +680,21 @@
     },
     "nexus": {
       "inputs": {
+        "boring_webrtc": "boring_webrtc",
         "continuwuity": "continuwuity_2",
         "flake-parts": "flake-parts_7",
         "nix2flatpak": "nix2flatpak",
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "testbeds": "testbeds"
       },
       "locked": {
-        "lastModified": 1797698311,
-        "narHash": "sha256-emZhutsfHIzf7Bv52Nznk4RnG/3U/NeUT6YdlQy50Mw=",
+        "lastModified": 1798648215,
+        "narHash": "sha256-pKRIguzO7xbrQwt1wcoMoLGzX8xqxw6BpzkJBLIP4xw=",
         "ref": "refs/heads/main",
-        "rev": "7b1ca043ced697e560642d5a72b0bdfc7032df44",
-        "revCount": 1424,
+        "rev": "d8caf8fd60d6e7f9a60ee82dac9027506ed3c692",
+        "revCount": 1452,
         "submodules": true,
         "type": "git",
         "url": "https://git.federated.nexus/Nexus/nexus"
@@ -898,11 +950,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1798271609,
-        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "lastModified": 1798585937,
+        "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
         "type": "github"
       },
       "original": {
@@ -1025,6 +1077,23 @@
     "rust-analyzer-src_2": {
       "flake": false,
       "locked": {
+        "lastModified": 1797430188,
+        "narHash": "sha256-Vc+1lraRy+kqYo87BcTCQE7aHWGKBHsFIRex/DZ910o=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "db130ae0da07ba15026514812b6110f71eeb2b2b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-analyzer-src_3": {
+      "flake": false,
+      "locked": {
         "lastModified": 1795770336,
         "narHash": "sha256-Im4O82izrAEn69fGbBe3/6q/7bGCXstELUz4PDnzqFM=",
         "owner": "rust-lang",
@@ -1063,11 +1132,11 @@
     "stevia": {
       "flake": false,
       "locked": {
-        "lastModified": 1798284199,
-        "narHash": "sha256-hG4FW0Fk4cAcG96+fcrBHdTbMm0JzzmlvseW4rWEaIo=",
+        "lastModified": 1798478027,
+        "narHash": "sha256-IuI44b/i3jiKF5v9FAo6E/8IbIvExBlJJA4BAnKp+Uo=",
         "ref": "refs/heads/main",
-        "rev": "581b3e9a5ed4de0a9c5307b81488efbff776f54a",
-        "revCount": 1382,
+        "rev": "cd4d168b00187bdbc9cb702b6e3ee04ff9c53765",
+        "revCount": 1383,
         "type": "git",
         "url": "https://gitlab.gnome.org/World/Phosh/stevia"
       },
@@ -1104,6 +1173,27 @@
         "owner": "nix-systems",
         "repo": "default",
         "type": "github"
+      }
+    },
+    "testbeds": {
+      "inputs": {
+        "nixpkgs": [
+          "nexus",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798132605,
+        "narHash": "sha256-MRj67Mz0x5UjVI9Vyl5yFWsz5DI9Y/wO2Ln1xE7W5d8=",
+        "ref": "refs/heads/main",
+        "rev": "000b3d0b854ed2b8852145f8632fed8a745bcd70",
+        "revCount": 4,
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
       }
     },
     "treefmt-nix": {
