@@ -55,14 +55,39 @@ let
             action-target: "'${lib.getExe' pkgs.swaynotificationcenter "swaync-client"} --toggle-panel --skip-wait'";
           }
 
-          $SystemControlsWidget {
+          $DialogButton {
             styles [
+              "widget",
               "pill",
               "flat",
             ]
 
-            // Upstream's default of 12 never reaches the stored value, which starts at 0
-            indicator-spacing: 12;
+            dialog: $ShellDialog {
+              content-width: 400;
+              content: $ControlCenter {};
+            };
+
+            Box {
+              spacing: 12;
+
+              $ShellIndicator {
+                kind: Networks;
+              }
+
+              $ShellIndicator {
+                kind: Bluetooth;
+              }
+
+              $ShellIndicator {
+                kind: AudioSink;
+                raise: true;
+              }
+
+              $ShellIndicator {
+                kind: Battery;
+                show-label: Always;
+              }
+            }
           }
         }
       }
@@ -95,6 +120,20 @@ let
 
     .workspaces button label {
       font-size: 0;
+    }
+
+    .control-center toolbarview > .top-bar,
+    .control-center headerbar {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .control-center headerbar {
+      padding: 10px 12px 0;
+    }
+
+    shell-sheet.floating, shell-sheet.bottom {
+      outline: 1px solid alpha(white, 0.07);
     }
   '';
 in
