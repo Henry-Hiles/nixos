@@ -100,15 +100,7 @@ let
 in
 {
   wrappers.gaypanel = {
-    basePackage =
-      inputs.gaypanel.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-        (old: {
-          # Upstream's package lacks the deps of its PipeWire sound backend
-          buildInputs = old.buildInputs ++ [ pkgs.pipewire ];
-          nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.rustPlatform.bindgenHook ];
-          # Without a battery the dialog's battery button was left as an empty pill
-          patches = (old.patches or [ ]) ++ [ ./gaypanel-hide-battery-pill.patch ];
-        });
+    basePackage = inputs.gaypanel.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
     prependFlags = [
       "--config"
