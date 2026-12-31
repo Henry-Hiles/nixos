@@ -288,11 +288,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797949780,
-        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
+        "lastModified": 1798698284,
+        "narHash": "sha256-QAeC6HlmUwsCD/99BMtaN+iAP7cKx+dgJThEjwyKbn0=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
+        "rev": "8eca3aab851775a085ffac33064f23d25af1ae5d",
         "type": "github"
       },
       "original": {
@@ -608,11 +608,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798612206,
-        "narHash": "sha256-lvxdJDtcoUIuZF+s19rMlUSi2jmVNz9lebRP33SMDUI=",
+        "lastModified": 1798676134,
+        "narHash": "sha256-/sI954xsUS5JL8APMNF132y6CVe+7j0j/7A5n4GhtAg=",
         "ref": "refs/heads/main",
-        "rev": "da29baa65a25e27db3fa6b31868172264fcac317",
-        "revCount": 473,
+        "rev": "7ef39a1a58b8f9be4ac1c8f5d8186d641114ce1f",
+        "revCount": 475,
         "type": "git",
         "url": "https://codeberg.org/pastthepixels/gaypanel"
       },
